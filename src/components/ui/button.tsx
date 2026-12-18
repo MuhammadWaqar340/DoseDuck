@@ -5,12 +5,20 @@ import { radius, spacing, touch, useTheme, type ColorName } from '@/theme';
 import { Icon, type IconName } from './icon';
 import { AppText } from './text';
 
-export type ButtonVariant = 'primary' | 'secondary' | 'ghost' | 'danger' | 'accent' | 'onPond' | 'ghostOnPond';
+export type ButtonVariant =
+  | 'primary'
+  | 'secondary'
+  | 'ghost'
+  | 'danger'
+  | 'accent'
+  | 'onPond'
+  | 'outlineOnPond'
+  | 'ghostOnPond';
 export type ButtonSize = 'sm' | 'md' | 'lg' | 'hero';
 
 const VARIANTS: Record<
   ButtonVariant,
-  { bg: ColorName | 'transparent' | 'glass'; pressed: ColorName | 'glassPressed' | 'transparent'; fg: ColorName; border?: ColorName }
+  { bg: ColorName | 'transparent' | 'glass'; pressed: ColorName | 'glass' | 'glassPressed' | 'transparent'; fg: ColorName; border?: ColorName | 'glassLine' }
 > = {
   primary: { bg: 'primary', pressed: 'primaryPressed', fg: 'onPrimary' },
   secondary: { bg: 'surfaceAlt', pressed: 'surfaceSunken', fg: 'text', border: 'border' },
@@ -18,6 +26,8 @@ const VARIANTS: Record<
   danger: { bg: 'dangerSoft', pressed: 'dangerSoft', fg: 'danger' },
   accent: { bg: 'accent', pressed: 'accentPressed', fg: 'onAccent' },
   onPond: { bg: 'glass', pressed: 'glassPressed', fg: 'onPond' },
+  // Quiet bordered button on the pond, e.g. Snooze and Skip next to the yellow Taken button.
+  outlineOnPond: { bg: 'transparent', pressed: 'glass', fg: 'onPond', border: 'glassLine' },
   ghostOnPond: { bg: 'transparent', pressed: 'transparent', fg: 'onPond' },
 };
 
@@ -80,8 +90,8 @@ export function Button({
           paddingHorizontal: variant === 'ghost' || variant === 'ghostOnPond' ? spacing.md : s.pad,
           borderRadius: radius.full,
           backgroundColor: fill(pressed ? v.pressed : v.bg),
-          borderWidth: v.border ? 1 : 0,
-          borderColor: v.border ? colors[v.border] : undefined,
+          borderWidth: v.border === 'glassLine' ? 1.5 : v.border ? 1 : 0,
+          borderColor: v.border === 'glassLine' ? 'rgba(255, 255, 255, 0.45)' : v.border ? colors[v.border] : undefined,
           alignItems: 'center',
           justifyContent: 'center',
           opacity: disabled ? 0.45 : pressed && (variant === 'ghost' || variant === 'ghostOnPond') ? 0.6 : 1,
