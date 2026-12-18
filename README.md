@@ -20,7 +20,11 @@ Android first; iOS uses the same code.
 - Settings: duck name, language, tone (Cheerful, Calm, Strict coach), voice mode, snooze length,
   test reminder, trial status.
 
-Coming next: full-screen alarm over the lock screen (custom native module), caregiver "flock",
+Milestone 2 adds the **full-screen Dosey alarm** (Android): at dose time Dosey turns on the screen,
+appears over the lock screen and speaks, even with the app closed (local native module in
+`modules/dosey-alarm`). Taken / Snooze / Skip work on the lock screen.
+
+Coming next: iOS AlarmKit alarm, caregiver "flock",
 history and streaks, in-app one-time purchase, offline cache.
 
 ## Run it
@@ -50,6 +54,20 @@ Auth settings to set in the Supabase dashboard (Authentication > URL Configurati
 | --- | --- |
 | `npx eas-cli@latest build -p android --profile preview` | Normal path, uses the free EAS quota |
 | GitHub Actions > **Android build (GitHub fallback)** > Run workflow | When the EAS quota is used up. Runs `eas build --local` on a GitHub runner and uploads the APK/AAB as an artifact |
+
+### Over-the-air updates (no new APK)
+
+Builds include `expo-updates` and listen on a channel named after their profile (`preview`, `production`).
+JavaScript-only changes reach installed phones as an update, downloaded the next time the app opens:
+
+```bash
+npx eas-cli@latest update --channel preview --message "What changed"
+# or run the EAS workflow .eas/workflows/preview-update.yml from expo.dev
+```
+
+`runtimeVersion` uses the `fingerprint` policy, so an update only goes to builds with the same native
+code. Native changes (anything in `modules/`, new native packages, `app.json` plugins or permissions)
+still need a new build.
 
 The fallback needs an `EXPO_TOKEN` repository secret. Run `npx eas-cli@latest init` once to link the
 project to your Expo account before the first build.
