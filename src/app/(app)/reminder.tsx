@@ -69,7 +69,16 @@ export default function Reminder() {
         skipReason: reason ?? null,
       });
       await refresh();
-      close();
+      if (status === 'taken') {
+        stopVoice();
+        Notifications.dismissAllNotificationsAsync().catch(() => {});
+        router.replace({
+          pathname: '/thanks',
+          params: { medicineId: medicine.id, takenAt: new Date().toISOString() },
+        });
+      } else {
+        close();
+      }
     } catch (e) {
       Alert.alert('Could not save', e instanceof Error ? e.message : String(e));
     } finally {

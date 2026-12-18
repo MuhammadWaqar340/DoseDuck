@@ -30,6 +30,18 @@ export default function AppLayout() {
         />
         <Stack.Screen name="flock/[id]" options={{ title: 'Family member' }} />
         <Stack.Screen name="flock/join" options={{ title: 'Join a flock' }} />
+        <Stack.Screen
+          name="thanks"
+          options={{
+            headerShown: false,
+            presentation: 'fullScreenModal',
+            animation: 'fade',
+            contentStyle: { backgroundColor: colors.pond },
+          }}
+        />
+        <Stack.Screen name="history" options={{ title: 'History' }} />
+        <Stack.Screen name="pond" options={{ title: 'Dosey\u2019s pond' }} />
+        <Stack.Screen name="welcome" options={{ headerShown: false, gestureEnabled: false }} />
         <Stack.Screen name="unlock" options={{ headerShown: false, presentation: 'modal' }} />
         <Stack.Screen name="update-password" options={{ title: 'New password' }} />
       </Stack>

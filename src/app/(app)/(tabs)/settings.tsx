@@ -18,13 +18,11 @@ import {
   Field,
   ListRow,
   Section,
-  type IconName,
 } from '@/components/ui';
 import { DoseyAlarm, hasDoseyAlarm, setNativeReporting, testNativeAlarm } from '@/lib/alarm';
 import { forgetDeviceKey } from '@/lib/flock';
 import { unregisterFamilyAlerts } from '@/lib/push';
-import type { VoiceMode } from '@/lib/database.types';
-import { LANGUAGES, TONES } from '@/lib/dosey';
+import { LANGUAGES, TONE_ICONS, TONES, VOICE_MODES } from '@/lib/dosey';
 import { formatTrialEnd, hasFullAccess, isPurchased } from '@/lib/plan';
 import {
   CATEGORY_ID,
@@ -37,14 +35,6 @@ import { supabase } from '@/lib/supabase';
 import { useData } from '@/providers/data-provider';
 import { useAuth } from '@/providers/auth-provider';
 import { spacing } from '@/theme';
-
-const VOICE_MODES: { value: VoiceMode; label: string; description: string; icon: IconName }[] = [
-  { value: 'dosey', label: 'Dosey speaks', description: 'Dosey reads each reminder aloud', icon: 'voice' },
-  { value: 'own_first', label: 'My recordings first', description: 'Plays your recording when a medicine has one', icon: 'mic' },
-  { value: 'silent', label: 'Quiet', description: 'Silent notifications, no voice', icon: 'bell' },
-];
-
-const TONE_ICONS: Record<string, IconName> = { cheerful: 'tone', calm: 'bedtime', strict: 'verified' };
 
 export default function Settings() {
   const { session } = useAuth();

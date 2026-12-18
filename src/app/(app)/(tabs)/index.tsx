@@ -18,6 +18,8 @@ import {
 } from '@/components/ui';
 import { logDose, undoDose } from '@/lib/api';
 import { doseDetail, medicineLabel, moodLine, type DuckMood } from '@/lib/dosey';
+import { useStreak } from '@/lib/history';
+import { useWelcomeOnce } from '@/lib/onboarding';
 import { formatTrialEnd, hasFullAccess, isPurchased, trialDaysLeft } from '@/lib/plan';
 import { buildDayDoses, needsRefill, type DoseState, type TodayDose } from '@/lib/schedule';
 import { useData } from '@/providers/data-provider';
@@ -45,6 +47,7 @@ function pickMood(doses: TodayDose[], lowStock: boolean): DuckMood {
 export default function Today() {
   const { colors } = useTheme();
   const { profile, medicines, todayLogs, refresh, isLoading, error } = useData();
+  useWelcomeOnce();
   const [now, setNow] = useState(() => new Date());
   const [busy, setBusy] = useState<string | null>(null);
 
@@ -97,13 +100,16 @@ export default function Today() {
 
   return (
     <Screen refreshControl={<RefreshControl refreshing={isLoading} onRefresh={refresh} colors={[colors.primary]} />}>
-      <View>
-        <AppText variant="overline" muted>
-          {today}
-        </AppText>
-        <AppText variant="title" accessibilityRole="header">
-          {greeting}
-        </AppText>
+      <View style={{ flexDirection: 'row', alignItems: 'center', gap: spacing.md }}>
+        <View style={{ flex: 1 }}>
+          <AppText variant="overline" muted>
+            {today}
+          </AppText>
+          <AppText variant="title" accessibilityRole="header">
+            {greeting}
+          </AppText>
+        </View>
+        {medicines.length > 0 ? <StreakChip /> : null}
       </View>
 
       <View
@@ -278,5 +284,32 @@ function DoseCard({
         </View>
       )}
     </Card>
+  );
+}
+
+/** Streak count that opens History. Shows a calendar until there is a streak. */
+function StreakChip() {
+  const { colors } = useTheme();
+  const { current } = useStreak();
+  return (
+    <Pressable
+      onPress={() => router.push('/history')}
+      accessibilityRole="button"
+      accessibilityLabel={current > 0 ? `${current} days in a row. Open history` : 'Open history'}
+      hitSlop={6}
+      style={({ pressed }) => ({
+        flexDirection: 'row',
+        alignItems: 'center',
+        gap: spacing.xs,
+        minHeight: 44,
+        paddingHorizontal: spacing.md,
+        borderRadius: radius.full,
+        backgroundColor: pressed ? colors.surfaceSunken : colors.surfaceAlt,
+        borderWidth: 1,
+        borderColor: colors.border,
+      })}>
+      <Icon name={current > 0 ? 'streak' : 'calendar'} size={20} color={current > 0 ? colors.warning : colors.primary} />
+      <AppText variant="label">{current > 0 ? current : 'History'}</AppText>
+    </Pressable>
   );
 }
