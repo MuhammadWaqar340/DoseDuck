@@ -27,6 +27,7 @@ import java.util.Date
  */
 class AlarmActivity : Activity() {
   private var alarm: ActiveAlarm? = null
+  private var shownKey: String? = null
   private lateinit var duck: DuckView
   private lateinit var overline: TextView
   private lateinit var title: TextView
@@ -151,7 +152,12 @@ class AlarmActivity : Activity() {
       compoundDrawablePadding = dp(8)
     }
     gravity = Gravity.CENTER
-    setPadding(dp(20), 0, dp(20), 0)
+    setPadding(dp(if (kind == Kind.GLASS) 14 else 20), 0, dp(if (kind == Kind.GLASS) 14 else 20), 0)
+    if (kind == Kind.GLASS && Build.VERSION.SDK_INT >= Build.VERSION_CODES.O) {
+      // Half-width buttons like "Snooze 10 min": shrink the text a little to keep one line.
+      maxLines = 1
+      setAutoSizeTextTypeUniformWithConfiguration(13, 18, 1, TypedValue.COMPLEX_UNIT_SP)
+    }
     stateListAnimator = null
     minHeight = dp(
       when (kind) {
@@ -195,7 +201,8 @@ class AlarmActivity : Activity() {
       }
     }
     duck = DuckView(this)
-    halo.addView(duck, FrameLayout.LayoutParams(dp(172), dp(172), Gravity.CENTER))
+    // Dosey draws the pond water and the splash inside the halo, so it fills it.
+    halo.addView(duck, FrameLayout.LayoutParams(FrameLayout.LayoutParams.MATCH_PARENT, FrameLayout.LayoutParams.MATCH_PARENT))
     top.addView(halo, LinearLayout.LayoutParams(dp(216), dp(216)).apply {
       gravity = Gravity.CENTER_HORIZONTAL
       bottomMargin = dp(12)
@@ -237,6 +244,10 @@ class AlarmActivity : Activity() {
     val e = a.entry
     window.decorView.layoutDirection = if (e.rtl) View.LAYOUT_DIRECTION_RTL else View.LAYOUT_DIRECTION_LTR
     duck.pillColor = try { Color.parseColor(e.color) } catch (ex: Exception) { Color.parseColor("#FF8A3D") }
+    if (shownKey != a.key) {
+      shownKey = a.key
+      duck.scheduledFor = a.scheduledFor
+    }
     val time = DateFormat.getTimeFormat(this).format(Date(a.scheduledFor))
     overline.text = label("due", "Time for your medicine") + " \u00B7 " + time
     title.text = e.label
@@ -261,10 +272,14 @@ class AlarmActivity : Activity() {
 
   private fun showMainActions() {
     actions.removeAllViews()
-    actions.addView(spaced(button(label("taken", "Taken"), Kind.HERO, R.drawable.dosey_ic_check) { answer(AlarmActions.TAKEN) }, 0))
-    val row = LinearLayout(this).apply { orientation = LinearLayout.HORIZONTAL }
+    actions.addView(spaced(button(label("taken", "Taken"), Kind.HERO, R.drawable.dosey_ic_check) { answerAfterDosey(AlarmActions.TAKEN) }, 0))
+    // Not baseline-aligned: a label that wraps would push its button down and cut it off.
+    val row = LinearLayout(this).apply {
+      orientation = LinearLayout.HORIZONTAL
+      isBaselineAligned = false
+    }
     val snoozeLabel = label("snooze", "Snooze") + " " + AlarmStore.snoozeMinutes(this) + " min"
-    row.addView(button(snoozeLabel, Kind.GLASS, R.drawable.dosey_ic_snooze) { answer(AlarmActions.SNOOZE) },
+    row.addView(button(snoozeLabel, Kind.GLASS, R.drawable.dosey_ic_snooze) { answerAfterDosey(AlarmActions.SNOOZE) },
       LinearLayout.LayoutParams(0, LinearLayout.LayoutParams.WRAP_CONTENT, 1f).apply { marginEnd = dp(12) })
     row.addView(button(label("skip", "Skip"), Kind.GLASS, R.drawable.dosey_ic_skip) { showSkipReasons() },
       LinearLayout.LayoutParams(0, LinearLayout.LayoutParams.WRAP_CONTENT, 1f))
@@ -287,6 +302,16 @@ class AlarmActivity : Activity() {
     }
     val back = button(label("back", "Back"), Kind.GHOST, R.drawable.dosey_ic_back) { showMainActions() }
     actions.addView(spaced(back, 4))
+  }
+
+  /** Taken and Snooze: Dosey flaps happily or nods off first, then the answer is sent. */
+  private fun answerAfterDosey(action: String) {
+    val a = alarm ?: return
+    val started = duck.react(happy = action == AlarmActions.TAKEN) {
+      // Only if the same dose is still on screen.
+      if (alarm?.key == a.key) answer(action)
+    }
+    if (started) AlarmService.instance?.stopSpeech()
   }
 
   private fun answer(action: String, reason: String? = null) {
