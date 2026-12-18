@@ -2,8 +2,10 @@ import { router, useLocalSearchParams } from 'expo-router';
 import { useEffect, useState } from 'react';
 import { ActivityIndicator, View } from 'react-native';
 
+import { Dosey } from '@/components/dosey';
 import { AppText, Button } from '@/components/ui';
 import { supabase } from '@/lib/supabase';
+import { spacing, useTheme } from '@/theme';
 
 /**
  * Opened from the links in Supabase emails (confirm sign-up, reset password).
@@ -15,6 +17,7 @@ export default function AuthCallback() {
     next?: string;
     error_description?: string;
   }>();
+  const { colors } = useTheme();
   const [exchangeError, setError] = useState<string | null>(null);
   const error =
     exchangeError ??
@@ -33,17 +36,28 @@ export default function AuthCallback() {
   }, [code, next, error_description]);
 
   return (
-    <View style={{ flex: 1, alignItems: 'center', justifyContent: 'center', padding: 24, gap: 16 }}>
+    <View
+      style={{
+        flex: 1,
+        alignItems: 'center',
+        justifyContent: 'center',
+        padding: spacing.xl,
+        gap: spacing.lg,
+        backgroundColor: colors.background,
+      }}>
       {error ? (
         <>
-          <AppText variant="heading">That link didn&apos;t work</AppText>
-          <AppText muted style={{ textAlign: 'center' }}>
+          <Dosey mood="concerned" size={120} animate={false} />
+          <AppText variant="title" center>
+            That link didn&apos;t work
+          </AppText>
+          <AppText muted center>
             {error}
           </AppText>
           <Button title="Back to sign in" onPress={() => router.replace('/sign-in')} />
         </>
       ) : (
-        <ActivityIndicator size="large" />
+        <ActivityIndicator size="large" color={colors.primary} />
       )}
     </View>
   );

@@ -1,0 +1,12 @@
+<?xml version="1.0" encoding="utf-8"?>
+<!-- Material Symbols "skip_next" (Apache 2.0), the same icon the app uses. -->
+<vector xmlns:android="http://schemas.android.com/apk/res/android"
+    android:width="24dp"
+    android:height="24dp"
+    android:viewportWidth="24"
+    android:viewportHeight="24"
+    android:autoMirrored="true">
+  <path
+      android:fillColor="#FFFFFFFF"
+      android:pathData="M16.5 18V6H18.5V18ZM5.5 18V6L14.5 12ZM7.5 12ZM7.5 14.25 10.9 12 7.5 9.75Z" />
+</vector>

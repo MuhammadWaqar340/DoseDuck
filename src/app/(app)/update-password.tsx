@@ -32,7 +32,7 @@ export default function UpdatePassword() {
         hint="At least 8 characters"
       />
       <ErrorText message={error} />
-      <Button title="Save password" onPress={onSubmit} loading={loading} />
+      <Button title="Save password" icon="lock" size="lg" onPress={onSubmit} loading={loading} />
     </Screen>
   );
 }

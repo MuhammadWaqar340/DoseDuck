@@ -53,8 +53,8 @@ export async function configureNotifications(): Promise<void> {
   }
 
   await Notifications.setNotificationCategoryAsync(CATEGORY_ID, [
-    { identifier: ACTION_TAKEN, buttonTitle: '✅ Taken', options: { opensAppToForeground: true } },
-    { identifier: ACTION_SNOOZE, buttonTitle: '⏰ Snooze', options: { opensAppToForeground: true } },
+    { identifier: ACTION_TAKEN, buttonTitle: 'Taken', options: { opensAppToForeground: true } },
+    { identifier: ACTION_SNOOZE, buttonTitle: 'Snooze', options: { opensAppToForeground: true } },
     {
       identifier: ACTION_SKIP,
       buttonTitle: 'Skip',

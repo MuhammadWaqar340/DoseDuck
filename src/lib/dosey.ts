@@ -1,3 +1,4 @@
+import type { IconName } from '@/components/ui/icon';
 import type { DoseyTone, DuckLanguage, Medicine, MedicineForm } from '@/lib/database.types';
 
 /**
@@ -20,15 +21,15 @@ export const TONES: { value: DoseyTone; label: string; description: string }[] =
   { value: 'strict', label: 'Strict coach', description: 'Firm, for when soft nudges get ignored' },
 ];
 
-export const FORMS: { value: MedicineForm; label: string; emoji: string }[] = [
-  { value: 'tablet', label: 'Tablet', emoji: '💊' },
-  { value: 'capsule', label: 'Capsule', emoji: '💊' },
-  { value: 'syrup', label: 'Syrup', emoji: '🥄' },
-  { value: 'injection', label: 'Injection', emoji: '💉' },
-  { value: 'inhaler', label: 'Inhaler', emoji: '🌬️' },
-  { value: 'drops', label: 'Drops', emoji: '💧' },
-  { value: 'cream', label: 'Cream', emoji: '🧴' },
-  { value: 'other', label: 'Other', emoji: '✨' },
+export const FORMS: { value: MedicineForm; label: string; icon: IconName }[] = [
+  { value: 'tablet', label: 'Tablet', icon: 'tablet' },
+  { value: 'capsule', label: 'Capsule', icon: 'capsule' },
+  { value: 'syrup', label: 'Syrup', icon: 'syrup' },
+  { value: 'injection', label: 'Injection', icon: 'injection' },
+  { value: 'inhaler', label: 'Inhaler', icon: 'inhaler' },
+  { value: 'drops', label: 'Drops', icon: 'drops' },
+  { value: 'cream', label: 'Cream', icon: 'cream' },
+  { value: 'other', label: 'Other', icon: 'otherForm' },
 ];
 
 export type InstructionKey =
@@ -92,6 +93,14 @@ export function medicineLabel(medicine: Pick<Medicine, 'name' | 'strength'>): st
   return medicine.strength ? `${medicine.name} ${medicine.strength}` : medicine.name;
 }
 
+/** "1 tablet · with food", the line under a medicine's name. */
+export function doseDetail(medicine: Pick<Medicine, 'dose_amount' | 'form' | 'instructions'>): string {
+  const form = FORMS.find((f) => f.value === medicine.form);
+  const amount = `${medicine.dose_amount} ${form && form.value !== 'other' ? form.label.toLowerCase() : ''}`.trim();
+  const how = instructionText(medicine, 'en');
+  return how ? `${amount} · ${how}` : amount;
+}
+
 function instructionText(medicine: Pick<Medicine, 'instructions'>, lang: DuckLanguage): string {
   return medicine.instructions
     .filter((key): key is InstructionKey => key in INSTRUCTIONS)
@@ -138,42 +147,24 @@ export function reminderMessage({ medicine, time, tone, language }: ReminderInpu
 export function reminderTitle(duckName: string, language: DuckLanguage): string {
   switch (language) {
     case 'ur':
-      return `${duckName} یاد دلا رہا ہے 🦆`;
+      return `${duckName} یاد دلا رہا ہے`;
     case 'hi':
-      return `${duckName} याद दिला रहा है 🦆`;
+      return `${duckName} याद दिला रहा है`;
     case 'ar':
-      return `${duckName} يذكّرك 🦆`;
+      return `${duckName} يذكّرك`;
     case 'es':
-      return `${duckName} te recuerda 🦆`;
+      return `${duckName} te recuerda`;
     default:
-      return `${duckName} says it's time 🦆`;
+      return `${duckName} says it's time`;
   }
 }
 
 export type DuckMood = 'happy' | 'reminding' | 'worried' | 'sleepy' | 'proud' | 'concerned';
 
-export const MOOD_FACE: Record<DuckMood, string> = {
-  happy: '🦆',
-  reminding: '🦆',
-  worried: '🦆',
-  sleepy: '🦆',
-  proud: '🦆',
-  concerned: '🦆',
-};
-
-export const MOOD_PROP: Record<DuckMood, string> = {
-  happy: '🎉',
-  reminding: '💊',
-  worried: '❓',
-  sleepy: '💤',
-  proud: '🏅',
-  concerned: '📦',
-};
-
 export function moodLine(mood: DuckMood, tone: DoseyTone, duckName: string): string {
   const lines: Record<DuckMood, Record<DoseyTone, string>> = {
     happy: {
-      cheerful: 'All done for now. Splash time! 💦',
+      cheerful: 'All done for now. Splash time!',
       calm: 'You are all caught up.',
       strict: 'Good. Keep it that way.',
     },

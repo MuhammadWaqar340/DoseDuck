@@ -2,46 +2,91 @@ import { router } from 'expo-router';
 import { Pressable, RefreshControl, View } from 'react-native';
 
 import { Screen } from '@/components/screen';
-import { AppText, Button, Card } from '@/components/ui';
+import { AppText, Button, Card, Icon, IconButton, StatusPill } from '@/components/ui';
 import { FORMS, medicineLabel } from '@/lib/dosey';
 import { describeWeekdays, formatScheduleTime, needsRefill } from '@/lib/schedule';
-import { useTheme } from '@/lib/use-theme';
 import { useData } from '@/providers/data-provider';
+import { radius, spacing, useTheme } from '@/theme';
 
 export default function Medicines() {
-  const theme = useTheme();
+  const { colors } = useTheme();
   const { medicines, isLoading, refresh } = useData();
 
   return (
-    <Screen refreshControl={<RefreshControl refreshing={isLoading} onRefresh={refresh} />}>
-      <AppText variant="title">Medicines</AppText>
-      <Button title="Add a medicine" icon="➕" onPress={() => router.push('/medicine/new')} />
+    <Screen refreshControl={<RefreshControl refreshing={isLoading} onRefresh={refresh} colors={[colors.primary]} />}>
+      <View style={{ flexDirection: 'row', alignItems: 'center', justifyContent: 'space-between' }}>
+        <AppText variant="title" accessibilityRole="header">
+          Medicines
+        </AppText>
+        {medicines.length > 0 ? (
+          <IconButton icon="add" label="Add a medicine" variant="primary" onPress={() => router.push('/medicine/new')} />
+        ) : null}
+      </View>
+
       {medicines.length === 0 && !isLoading ? (
-        <AppText muted>No medicines yet.</AppText>
+        <Card style={{ alignItems: 'center', paddingVertical: spacing.xl }}>
+          <AppText variant="headline" center>
+            No medicines yet
+          </AppText>
+          <AppText muted center>
+            Add one and Dosey will remind you when it&apos;s time.
+          </AppText>
+          <Button
+            title="Add a medicine"
+            icon="add"
+            size="lg"
+            style={{ alignSelf: 'stretch' }}
+            onPress={() => router.push('/medicine/new')}
+          />
+        </Card>
       ) : null}
+
       {medicines.map((m) => {
         const form = FORMS.find((f) => f.value === m.form);
+        const low = needsRefill(m);
+        const times =
+          m.schedules.length === 0
+            ? 'No reminder times'
+            : m.schedules.map((s) => formatScheduleTime(s.time_of_day)).join(' · ') +
+              ` · ${describeWeekdays(m.schedules[0].weekdays).toLowerCase()}`;
         return (
-          <Pressable key={m.id} onPress={() => router.push(`/medicine/${m.id}`)}>
-            <Card style={{ opacity: m.active ? 1 : 0.6, borderLeftWidth: 6, borderLeftColor: m.color }}>
-              <View style={{ flexDirection: 'row', justifyContent: 'space-between' }}>
-                <AppText variant="heading">
-                  {form?.emoji} {medicineLabel(m)}
-                </AppText>
-                {!m.active ? <AppText muted>Paused</AppText> : null}
+          <Pressable
+            key={m.id}
+            accessibilityRole="button"
+            accessibilityLabel={`${medicineLabel(m)}. ${times}.${m.active ? '' : ' Paused.'}${low ? ` Running low, ${m.pill_count} left.` : ''}`}
+            onPress={() => router.push(`/medicine/${m.id}`)}
+            style={({ pressed }) => ({ opacity: pressed ? 0.75 : 1 })}>
+            <Card
+              style={{
+                padding: spacing.md,
+                flexDirection: 'row',
+                alignItems: 'center',
+                gap: spacing.md,
+                opacity: m.active ? 1 : 0.7,
+              }}>
+              <View
+                style={{
+                  width: 46,
+                  height: 46,
+                  borderRadius: radius.md,
+                  backgroundColor: `${m.color}22`,
+                  alignItems: 'center',
+                  justifyContent: 'center',
+                }}>
+                <Icon name={form?.icon ?? 'otherForm'} size={25} color={m.color} />
               </View>
-              <AppText muted>
-                {m.schedules.length === 0
-                  ? 'No reminder times'
-                  : m.schedules
-                      .map((s) => `${formatScheduleTime(s.time_of_day)} (${describeWeekdays(s.weekdays)})`)
-                      .join(' · ')}
-              </AppText>
-              {m.pill_count != null ? (
-                <AppText variant="small" style={{ color: needsRefill(m) ? theme.danger : theme.textSecondary }}>
-                  {m.pill_count} left{needsRefill(m) ? ' · refill soon' : ''}
+              <View style={{ flex: 1, gap: 2 }}>
+                <AppText variant="subtitle">{medicineLabel(m)}</AppText>
+                <AppText variant="caption" muted>
+                  {times}
                 </AppText>
+              </View>
+              {!m.active ? (
+                <StatusPill tone="upcoming" label="Paused" />
+              ) : low ? (
+                <StatusPill tone="late" label={`${m.pill_count} left`} />
               ) : null}
+              <Icon name="chevron" size={22} color={colors.textMuted} />
             </Card>
           </Pressable>
         );

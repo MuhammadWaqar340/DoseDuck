@@ -1,34 +1,61 @@
 import { Tabs } from 'expo-router/tabs';
-import { Text } from 'react-native';
+import { View } from 'react-native';
 
-import { useTheme } from '@/lib/use-theme';
+import { Icon, type IconName } from '@/components/ui';
+import { fontFamily, radius, useTheme } from '@/theme';
 
-function Icon({ emoji, focused }: { emoji: string; focused: boolean }) {
-  return <Text style={{ fontSize: 22, opacity: focused ? 1 : 0.55 }}>{emoji}</Text>;
+function TabIcon({ name, focused, color }: { name: IconName; focused: boolean; color: string }) {
+  const { colors } = useTheme();
+  return (
+    <View
+      style={{
+        width: 56,
+        height: 28,
+        borderRadius: radius.full,
+        alignItems: 'center',
+        justifyContent: 'center',
+        backgroundColor: focused ? colors.primarySoft : 'transparent',
+      }}>
+      <Icon name={name} size={22} color={color} />
+    </View>
+  );
 }
 
 export default function TabsLayout() {
-  const theme = useTheme();
+  const { colors } = useTheme();
   return (
     <Tabs
       screenOptions={{
         headerShown: false,
-        tabBarActiveTintColor: theme.text,
-        tabBarInactiveTintColor: theme.textSecondary,
-        tabBarStyle: { backgroundColor: theme.card, borderTopColor: theme.border },
-        tabBarLabelStyle: { fontWeight: '600' },
+        tabBarActiveTintColor: colors.primary,
+        tabBarInactiveTintColor: colors.textMuted,
+        tabBarStyle: {
+          backgroundColor: colors.surface,
+          borderTopColor: colors.border,
+        },
+        tabBarLabelStyle: { fontFamily, fontWeight: '700', fontSize: 12.5, marginTop: 2 },
+        sceneStyle: { backgroundColor: colors.background },
       }}>
       <Tabs.Screen
         name="index"
-        options={{ title: 'Today', tabBarIcon: ({ focused }) => <Icon emoji="🦆" focused={focused} /> }}
+        options={{
+          title: 'Today',
+          tabBarIcon: ({ focused, color }) => <TabIcon name="today" focused={focused} color={String(color)} />,
+        }}
       />
       <Tabs.Screen
         name="medicines"
-        options={{ title: 'Medicines', tabBarIcon: ({ focused }) => <Icon emoji="💊" focused={focused} /> }}
+        options={{
+          title: 'Medicines',
+          tabBarIcon: ({ focused, color }) => <TabIcon name="medicines" focused={focused} color={String(color)} />,
+        }}
       />
       <Tabs.Screen
         name="settings"
-        options={{ title: 'Settings', tabBarIcon: ({ focused }) => <Icon emoji="⚙️" focused={focused} /> }}
+        options={{
+          title: 'Settings',
+          tabBarIcon: ({ focused, color }) => <TabIcon name="settings" focused={focused} color={String(color)} />,
+        }}
       />
     </Tabs>
   );

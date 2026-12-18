@@ -1,126 +1,136 @@
-import { useEffect } from 'react';
-import { StyleSheet, Text, View } from 'react-native';
+import { useEffect, useId } from 'react';
+import { View } from 'react-native';
 import Animated, {
+  cancelAnimation,
+  Easing,
   useAnimatedStyle,
+  useReducedMotion,
   useSharedValue,
   withRepeat,
   withSequence,
   withTiming,
 } from 'react-native-reanimated';
+import Svg, { Circle, ClipPath, Defs, Ellipse, G, Path, Rect } from 'react-native-svg';
 
 import type { DuckMood } from '@/lib/dosey';
+import art from '@/theme/dosey-art.json';
+import { motion } from '@/theme';
 
-const MOOD_PROP: Record<DuckMood, string> = {
-  happy: '💦',
-  reminding: '💊',
-  worried: '❓',
-  sleepy: '💤',
-  proud: '🏅',
-  concerned: '📦',
+const { colors: C, paths: P, eye: E, cheek: K, capsuleRotate: R } = art;
+
+type Props = {
+  mood: DuckMood;
+  size?: number;
+  /** Colour of the pill half of Dosey's capsule wing: the medicine's colour. */
+  pill?: string | null;
+  /** Gentle bob. Off when the phone asks for reduced motion. */
+  animate?: boolean;
 };
 
-type Props = { mood: DuckMood; size?: number; color?: string };
+const MOOD_LABEL: Record<DuckMood, string> = {
+  happy: 'happy',
+  reminding: 'reminding you',
+  worried: 'worried',
+  sleepy: 'sleepy',
+  proud: 'proud',
+  concerned: 'concerned',
+};
+
+function Line({ d, w = 5, c = C.ink, opacity }: { d: string; w?: number; c?: string; opacity?: number }) {
+  return (
+    <Path d={d} stroke={c} strokeWidth={w} fill="none" strokeLinecap="round" strokeLinejoin="round" opacity={opacity} />
+  );
+}
 
 /**
- * Dosey, drawn with plain views so it needs no image assets yet.
- * A Lottie or Rive animation can replace this later without changing callers.
+ * Dosey, drawn from src/theme/dosey-art.json: the same art as the app icon,
+ * the splash screen and the lock-screen alarm.
  */
-export function Dosey({ mood, size = 140, color = '#F6C445' }: Props) {
+export function Dosey({ mood, size = 140, pill, animate = true }: Props) {
+  const clipId = `dosey-${useId().replace(/[^a-zA-Z0-9]/g, '')}`;
+  const reduceMotion = useReducedMotion();
   const bob = useSharedValue(0);
   const urgent = mood === 'reminding' || mood === 'worried';
 
   useEffect(() => {
-    const amount = urgent ? 8 : 4;
-    const duration = urgent ? 260 : 1200;
+    if (!animate || reduceMotion) {
+      cancelAnimation(bob);
+      bob.value = 0;
+      return;
+    }
+    const amount = (urgent ? 0.05 : 0.025) * size;
+    const duration = urgent ? motion.bobUrgent : motion.bobCalm;
     bob.value = withRepeat(
-      withSequence(withTiming(-amount, { duration }), withTiming(0, { duration })),
+      withSequence(
+        withTiming(-amount, { duration, easing: Easing.inOut(Easing.quad) }),
+        withTiming(0, { duration, easing: Easing.inOut(Easing.quad) }),
+      ),
       -1,
-      true,
     );
-  }, [bob, urgent]);
+    return () => cancelAnimation(bob);
+  }, [animate, reduceMotion, urgent, size, bob]);
 
   const style = useAnimatedStyle(() => ({ transform: [{ translateY: bob.value }] }));
-  const s = size / 140;
-  const eyeClosed = mood === 'sleepy';
+  const rot = `rotate(${R.angle} ${R.cx} ${R.cy})`;
+  const openEye = mood === 'reminding' || mood === 'worried' || mood === 'concerned';
 
   return (
-    <View style={{ width: size, height: size * 0.95 }} accessibilityLabel={`Dosey the duck, ${mood}`}>
-      <Animated.View style={[StyleSheet.absoluteFill, style]}>
-        {/* body */}
-        <View
-          style={{
-            position: 'absolute',
-            left: 18 * s,
-            top: 62 * s,
-            width: 110 * s,
-            height: 64 * s,
-            borderRadius: 40 * s,
-            borderTopLeftRadius: 60 * s,
-            backgroundColor: color,
-          }}
-        />
-        {/* wing */}
-        <View
-          style={{
-            position: 'absolute',
-            left: 58 * s,
-            top: 78 * s,
-            width: 50 * s,
-            height: 30 * s,
-            borderRadius: 20 * s,
-            backgroundColor: 'rgba(0,0,0,0.08)',
-          }}
-        />
-        {/* head */}
-        <View
-          style={{
-            position: 'absolute',
-            left: 14 * s,
-            top: 18 * s,
-            width: 60 * s,
-            height: 60 * s,
-            borderRadius: 30 * s,
-            backgroundColor: color,
-          }}
-        />
-        {/* beak */}
-        <View
-          style={{
-            position: 'absolute',
-            left: 0,
-            top: 46 * s,
-            width: 30 * s,
-            height: 14 * s,
-            borderRadius: 8 * s,
-            backgroundColor: '#F28C28',
-          }}
-        />
-        {/* eye */}
-        <View
-          style={{
-            position: 'absolute',
-            left: 32 * s,
-            top: eyeClosed ? 40 * s : 34 * s,
-            width: 10 * s,
-            height: eyeClosed ? 3 * s : 12 * s,
-            borderRadius: 6 * s,
-            backgroundColor: '#1F2933',
-          }}
-        />
-        {/* cheek */}
-        <View
-          style={{
-            position: 'absolute',
-            left: 44 * s,
-            top: 50 * s,
-            width: 12 * s,
-            height: 7 * s,
-            borderRadius: 4 * s,
-            backgroundColor: 'rgba(242,107,107,0.45)',
-          }}
-        />
+    <View
+      style={{ width: size, height: size }}
+      accessible
+      accessibilityRole="image"
+      accessibilityLabel={`Dosey the duck, ${MOOD_LABEL[mood]}`}>
+      <Animated.View style={style}>
+        <Svg width={size} height={size} viewBox="0 0 200 200">
+          <Defs>
+            <ClipPath id={clipId}>
+              <Path d={P.capsule} />
+            </ClipPath>
+          </Defs>
+          <Path d={P.body} fill={C.body} />
+          <Path d={P.belly} fill={C.shade} opacity={0.55} />
+          <Path d={P.tuft} fill={C.body} />
+          <Path d={P.head} fill={C.body} />
+          <Path d={P.beak} fill={C.beak} />
+          <Line d={P.mouth} w={3} c={C.beakLine} />
+          {openEye ? (
+            <G>
+              <Ellipse cx={E.cx} cy={E.cy} rx={E.rx} ry={E.ry} fill={C.ink} />
+              <Circle cx={E.shineX} cy={E.shineY} r={E.shineR} fill="#FFFFFF" />
+            </G>
+          ) : (
+            <Line d={mood === 'sleepy' ? P.eyeClosed : P.eyeHappy} />
+          )}
+          <Ellipse cx={K.cx} cy={K.cy} rx={K.rx} ry={K.ry} fill={C.cheek} opacity={K.opacity} />
+          <G transform={rot}>
+            <G clipPath={`url(#${clipId})`}>
+              <Rect x={50} y={108} width={46} height={48} fill={C.capsuleLight} />
+              <Rect x={96} y={108} width={50} height={48} fill={pill || C.beak} />
+            </G>
+            <Line d={P.capsuleShine} c="#FFFFFF" opacity={0.55} />
+            <Path d={P.capsule} fill="none" stroke={C.ink} strokeOpacity={0.12} strokeWidth={2} />
+          </G>
+          {mood === 'worried' ? (
+            <G>
+              <Line d={P.browWorried} w={4} />
+              <Path d={P.sweat} fill={C.sweat} />
+            </G>
+          ) : null}
+          {mood === 'concerned' ? <Line d={P.browConcerned} w={4} /> : null}
+          {mood === 'sleepy' ? (
+            <G>
+              <Line d={P.zBig} w={4} />
+              <Line d={P.zSmall} w={3.5} />
+            </G>
+          ) : null}
+          {mood === 'proud' ? (
+            <G>
+              <Line d={P.ribbon} w={6} c={C.ribbon} />
+              <Path d={P.medal} fill={C.medal} stroke={C.medalLine} strokeWidth={3} />
+            </G>
+          ) : null}
+        </Svg>
       </Animated.View>
-      <Text style={{ position: 'absolute', right: 0, top: 0, fontSize: 30 * s }}>{MOOD_PROP[mood]}</Text>
     </View>
   );
 }

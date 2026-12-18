@@ -8,8 +8,9 @@ import {
 import { useState } from 'react';
 import { Alert, View } from 'react-native';
 
-import { AppText, Button } from '@/components/ui';
+import { AppText, Button, IconButton } from '@/components/ui';
 import { stopVoice } from '@/lib/voice';
+import { radius, spacing, useTheme } from '@/theme';
 
 type Props = {
   /** True when this medicine already has a saved (or pending) recording. */
@@ -21,6 +22,7 @@ type Props = {
 
 /** Record a personal message ("Ammi, time for your sugar tablet") for one medicine. */
 export function VoiceRecorder({ hasRecording, onRecorded, onPlay, onDelete }: Props) {
+  const { colors } = useTheme();
   const recorder = useAudioRecorder(RecordingPresets.HIGH_QUALITY);
   const state = useAudioRecorderState(recorder);
   const [starting, setStarting] = useState(false);
@@ -50,30 +52,38 @@ export function VoiceRecorder({ hasRecording, onRecorded, onPlay, onDelete }: Pr
 
   if (state.isRecording) {
     return (
-      <View style={{ gap: 8 }}>
-        <AppText>🔴 Recording… {Math.round(state.durationMillis / 1000)}s</AppText>
-        <Button title="Stop recording" variant="danger" onPress={stop} />
+      <View style={{ gap: spacing.sm }}>
+        <View style={{ flexDirection: 'row', alignItems: 'center', gap: spacing.sm }}>
+          <View style={{ width: 12, height: 12, borderRadius: 6, backgroundColor: colors.danger }} />
+          <AppText variant="bodyStrong" accessibilityLiveRegion="polite">
+            Recording… {Math.round(state.durationMillis / 1000)}s
+          </AppText>
+        </View>
+        <Button title="Stop recording" icon="stop" variant="danger" onPress={stop} />
       </View>
     );
   }
 
+  if (!hasRecording) {
+    return <Button title="Record my voice" icon="mic" variant="secondary" onPress={start} loading={starting} />;
+  }
+
   return (
-    <View style={{ gap: 8 }}>
-      {hasRecording ? (
-        <View style={{ flexDirection: 'row', gap: 8 }}>
-          <View style={{ flex: 1 }}>
-            <Button title="Play" icon="▶️" variant="secondary" onPress={onPlay} />
-          </View>
-          <View style={{ flex: 1 }}>
-            <Button title="Re-record" icon="🎙️" variant="secondary" onPress={start} loading={starting} />
-          </View>
-          <View style={{ flex: 1 }}>
-            <Button title="Delete" variant="ghost" onPress={onDelete} />
-          </View>
-        </View>
-      ) : (
-        <Button title="Record my voice" icon="🎙️" variant="secondary" onPress={start} loading={starting} />
-      )}
+    <View
+      style={{
+        flexDirection: 'row',
+        alignItems: 'center',
+        gap: spacing.sm,
+        backgroundColor: colors.primarySoft,
+        borderRadius: radius.md,
+        padding: spacing.sm,
+      }}>
+      <IconButton icon="play" label="Play my recording" variant="primary" onPress={onPlay} />
+      <AppText variant="bodyStrong" color="onPrimarySoft" style={{ flex: 1 }}>
+        Your voice is saved
+      </AppText>
+      <IconButton icon="replay" label="Record again" onPress={start} disabled={starting} />
+      <IconButton icon="delete" label="Delete my recording" variant="danger" onPress={onDelete} />
     </View>
   );
 }
