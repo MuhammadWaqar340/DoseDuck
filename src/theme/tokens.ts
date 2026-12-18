@@ -24,8 +24,8 @@ export const touch = { min: 52, large: 64, hero: 76 } as const;
 
 export const shadows = {
   light: {
-    card: '0 1px 2px rgba(23, 37, 44, 0.05), 0 4px 16px rgba(23, 37, 44, 0.06)',
-    raised: '0 8px 24px rgba(23, 37, 44, 0.12)',
+    card: '0 1px 2px rgba(13, 27, 62, 0.05), 0 4px 16px rgba(13, 27, 62, 0.06)',
+    raised: '0 8px 24px rgba(13, 27, 62, 0.12)',
   },
   dark: {
     card: '0 0 0 rgba(0, 0, 0, 0)',

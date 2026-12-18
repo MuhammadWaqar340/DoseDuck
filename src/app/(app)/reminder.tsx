@@ -5,6 +5,7 @@ import { Alert, View } from 'react-native';
 import { useReducedMotion } from 'react-native-reanimated';
 import { SafeAreaView } from 'react-native-safe-area-context';
 
+import { PondGradient } from '@/components/pond-gradient';
 import { HAPPY_MS, ReminderDosey, SLEEPY_MS, useWaitingMood } from '@/components/reminder-dosey';
 import { AppText, Button } from '@/components/ui';
 import { doseDetail, medicineLabel, reminderMessage } from '@/lib/dosey';
@@ -142,6 +143,7 @@ export default function Reminder() {
     return (
       <SafeAreaView
         style={{ flex: 1, backgroundColor: colors.pond, alignItems: 'center', justifyContent: 'center', gap: spacing.lg, padding: spacing.xl }}>
+        <PondGradient />
         <AppText color="onPond" center>
           This medicine is no longer in your list.
         </AppText>
@@ -154,6 +156,7 @@ export default function Reminder() {
 
   return (
     <SafeAreaView style={{ flex: 1, backgroundColor: colors.pond, paddingHorizontal: spacing.xl }}>
+      <PondGradient />
       <View style={{ flex: 1, alignItems: 'center', justifyContent: 'center', gap: spacing.md }}>
         <ReminderDosey mood={ending ?? waitingMood} size={216} pill={medicine.color} />
         <AppText variant="overline" color="accent" center>
