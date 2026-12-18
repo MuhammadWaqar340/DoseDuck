@@ -48,6 +48,9 @@ const ICONS = {
   star: { ios: 'star', android: 'star' },
   verified: { ios: 'checkmark.seal', android: 'verified' },
   bedtime: { ios: 'moon', android: 'bedtime' },
+  themeAuto: { ios: 'circle.lefthalf.filled', android: 'brightness_auto' },
+  themeLight: { ios: 'sun.max', android: 'light_mode' },
+  themeDark: { ios: 'moon', android: 'dark_mode' },
   history: { ios: 'clock.arrow.circlepath', android: 'history' },
   offline: { ios: 'icloud.slash', android: 'cloud_off' },
   // Family flock

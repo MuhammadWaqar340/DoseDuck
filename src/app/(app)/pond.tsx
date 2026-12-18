@@ -1,4 +1,4 @@
-import { useColorScheme, View } from 'react-native';
+import { View } from 'react-native';
 import Svg, { Ellipse, Circle, Path, Rect } from 'react-native-svg';
 
 import { Dosey } from '@/components/dosey';
@@ -12,8 +12,8 @@ import { medicineColors, radius, spacing, useTheme } from '@/theme';
  * after a missed day: the pond keeps what it has earned.
  */
 export default function Pond() {
-  const { colors } = useTheme();
-  const dark = useColorScheme() === 'dark';
+  const { colors, scheme } = useTheme();
+  const dark = scheme === 'dark';
   const { current, best, loaded } = useStreak();
   const has = (day: number) => best >= day;
   const next = POND_REWARDS.find((r) => !has(r.day));

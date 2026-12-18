@@ -2,15 +2,17 @@ import { DarkTheme, DefaultTheme, ThemeProvider, Stack } from 'expo-router';
 import { loadAsync } from 'expo-font';
 import * as SplashScreen from 'expo-splash-screen';
 import { StatusBar } from 'expo-status-bar';
+import * as SystemUI from 'expo-system-ui';
 import symbols from 'expo-symbols/androidWeights/regular';
 import { useEffect, useState } from 'react';
 import { Platform } from 'react-native';
 
 import { configureNotifications } from '@/lib/reminders';
 import { AuthProvider, useAuth } from '@/providers/auth-provider';
-import { fontFamily, useTheme } from '@/theme';
+import { fontFamily, loadThemePreference, useTheme, useThemePreferenceReady } from '@/theme';
 
 SplashScreen.preventAutoHideAsync();
+loadThemePreference();
 
 /** Android draws icons from the Material Symbols font: load it before the first screen. */
 function useIconFont() {
@@ -27,7 +29,9 @@ function useIconFont() {
 function RootNavigator() {
   const { session, isLoading } = useAuth();
   const iconsReady = useIconFont();
-  const ready = !isLoading && iconsReady;
+  // Wait for the saved light/dark choice so the first screen has the right colours.
+  const themeReady = useThemePreferenceReady();
+  const ready = !isLoading && iconsReady && themeReady;
 
   useEffect(() => {
     if (ready) SplashScreen.hideAsync();
@@ -51,6 +55,12 @@ function RootNavigator() {
 export default function RootLayout() {
   const { scheme, colors } = useTheme();
   const base = scheme === 'dark' ? DarkTheme : DefaultTheme;
+
+  // The window behind every screen: stops a flash of the other theme during
+  // screen changes and when the keyboard opens.
+  useEffect(() => {
+    SystemUI.setBackgroundColorAsync(colors.background).catch(() => {});
+  }, [colors.background]);
 
   useEffect(() => {
     configureNotifications().catch((e) => console.warn('Notification setup failed', e));
