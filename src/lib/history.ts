@@ -87,7 +87,8 @@ export function computeStreak(medicines: MedicineWithSchedules[], logs: DoseLog[
   return { current, best: Math.max(best, current) };
 }
 
-const BEST_KEY = 'doseduck.bestStreak';
+/** Per account, so a second account on the same phone starts its own pond. */
+const bestKey = (userId: string) => `doseduck.bestStreak.${userId}`;
 
 /**
  * The streak, read from the last 90 days of dose logs. The best streak is also
@@ -103,7 +104,7 @@ export function useStreak() {
     if (!userId) return;
     const now = new Date();
     const from = addDays(startOfDay(now), -STREAK_LOOKBACK_DAYS);
-    const [l, best] = await Promise.all([fetchDoseLogs(userId, from, endOfDay(now)), AsyncStorage.getItem(BEST_KEY)]);
+    const [l, best] = await Promise.all([fetchDoseLogs(userId, from, endOfDay(now)), AsyncStorage.getItem(bestKey(userId))]);
     setLogs(l);
     setSavedBest(Number(best) || 0);
   }, [userId]);
@@ -119,8 +120,8 @@ export function useStreak() {
   const best = Math.max(savedBest, streak?.best ?? 0);
 
   useEffect(() => {
-    if (streak && best > savedBest) AsyncStorage.setItem(BEST_KEY, String(best)).catch(() => {});
-  }, [streak, best, savedBest]);
+    if (userId && streak && best > savedBest) AsyncStorage.setItem(bestKey(userId), String(best)).catch(() => {});
+  }, [userId, streak, best, savedBest]);
 
   return { current: streak?.current ?? 0, best, loaded: logs !== null, reload: load };
 }
