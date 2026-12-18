@@ -8,6 +8,7 @@ import type {
   MedicineWithSchedules,
   MissedDoseAlert,
 } from '@/lib/database.types';
+import { toApiError } from '@/lib/api';
 import { buildDayDoses } from '@/lib/schedule';
 import { supabase } from '@/lib/supabase';
 
@@ -16,25 +17,25 @@ import { supabase } from '@/lib/supabase';
  * push when a dose is still not taken `caregiver_alert_minutes` after its time.
  */
 
-function fail(error: { message: string } | null): void {
-  if (error) throw new Error(error.message);
+function fail(error: { message: string; code?: string } | null, status?: number): void {
+  if (error) throw toApiError(error, status);
 }
 
 export async function fetchFlock(): Promise<FlockMember[]> {
-  const { data, error } = await supabase.rpc('my_flock');
-  fail(error);
+  const { data, error, status } = await supabase.rpc('my_flock');
+  fail(error, status);
   return (data ?? []) as FlockMember[];
 }
 
 export async function createInvite(share: FlockShare): Promise<string> {
-  const { data, error } = await supabase.rpc('create_flock_invite', { p_share: share });
-  fail(error);
+  const { data, error, status } = await supabase.rpc('create_flock_invite', { p_share: share });
+  fail(error, status);
   return data!.invite_code!;
 }
 
 export async function joinFlock(code: string, nickname: string | null): Promise<JoinResult> {
-  const { data, error } = await supabase.rpc('join_flock', { p_code: code, p_nickname: nickname });
-  fail(error);
+  const { data, error, status } = await supabase.rpc('join_flock', { p_code: code, p_nickname: nickname });
+  fail(error, status);
   return data as JoinResult;
 }
 
@@ -47,7 +48,8 @@ export const JOIN_MESSAGES: Record<Exclude<JoinResult, 'joined'>, string> = {
 };
 
 export async function setShare(linkId: string, share: FlockShare): Promise<void> {
-  fail((await supabase.rpc('set_flock_share', { p_link_id: linkId, p_share: share })).error);
+  const { error, status } = await supabase.rpc('set_flock_share', { p_link_id: linkId, p_share: share });
+  fail(error, status);
 }
 
 export async function setCaregiverPrefs(
@@ -55,31 +57,29 @@ export async function setCaregiverPrefs(
   alertsEnabled: boolean,
   nickname: string | null,
 ): Promise<void> {
-  fail(
-    (
-      await supabase.rpc('set_flock_caregiver_prefs', {
-        p_link_id: linkId,
-        p_alerts_enabled: alertsEnabled,
-        p_nickname: nickname,
-      })
-    ).error,
-  );
+  const { error, status } = await supabase.rpc('set_flock_caregiver_prefs', {
+    p_link_id: linkId,
+    p_alerts_enabled: alertsEnabled,
+    p_nickname: nickname,
+  });
+  fail(error, status);
 }
 
 export async function removeLink(linkId: string): Promise<void> {
-  fail((await supabase.from('flock_links').delete().eq('id', linkId)).error);
+  const { error, status } = await supabase.from('flock_links').delete().eq('id', linkId);
+  fail(error, status);
 }
 
 /** Missed-dose alerts for the people I look after (or my own), newest first. */
 export async function fetchAlerts(patientIds: string[], since: Date): Promise<MissedDoseAlert[]> {
   if (patientIds.length === 0) return [];
-  const { data, error } = await supabase
+  const { data, error, status } = await supabase
     .from('missed_dose_alerts')
     .select('*')
     .in('patient_id', patientIds)
     .gte('scheduled_for', since.toISOString())
     .order('scheduled_for', { ascending: false });
-  fail(error);
+  fail(error, status);
   return data ?? [];
 }
 
@@ -98,8 +98,8 @@ export async function fetchPatientDay(
       .gte('scheduled_for', from.toISOString())
       .lte('scheduled_for', to.toISOString()),
   ]);
-  fail(meds.error);
-  fail(logs.error);
+  fail(meds.error, meds.status);
+  fail(logs.error, logs.status);
   return { medicines: (meds.data ?? []) as MedicineWithSchedules[], logs: logs.data ?? [] };
 }
 

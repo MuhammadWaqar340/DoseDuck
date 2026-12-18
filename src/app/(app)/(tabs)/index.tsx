@@ -4,6 +4,7 @@ import { Alert, Pressable, RefreshControl, View } from 'react-native';
 
 import { AlarmSetupCard } from '@/components/alarm-setup';
 import { Dosey } from '@/components/dosey';
+import { OfflineBanner } from '@/components/offline-banner';
 import { Screen } from '@/components/screen';
 import {
   AppText,
@@ -16,7 +17,6 @@ import {
   StatusPill,
   type StatusTone,
 } from '@/components/ui';
-import { logDose, undoDose } from '@/lib/api';
 import { doseDetail, medicineLabel, moodLine, type DuckMood } from '@/lib/dosey';
 import { useStreak } from '@/lib/history';
 import { useWelcomeOnce } from '@/lib/onboarding';
@@ -46,7 +46,7 @@ function pickMood(doses: TodayDose[], lowStock: boolean): DuckMood {
 
 export default function Today() {
   const { colors } = useTheme();
-  const { profile, medicines, todayLogs, refresh, isLoading, error } = useData();
+  const { profile, medicines, todayLogs, refresh, isLoading, error, recordDose, undoDose } = useData();
   useWelcomeOnce();
   const [now, setNow] = useState(() => new Date());
   const [busy, setBusy] = useState<string | null>(null);
@@ -69,13 +69,13 @@ export default function Today() {
   async function mark(dose: TodayDose, status: 'taken' | 'skipped') {
     setBusy(dose.key);
     try {
-      await logDose({
+      // Saved on the phone first, so this works offline too; it syncs when it can.
+      await recordDose({
         medicineId: dose.medicine.id,
         scheduleId: dose.schedule.id,
         scheduledFor: dose.scheduledFor,
         status,
       });
-      await refresh();
     } catch (e) {
       Alert.alert('Could not save', e instanceof Error ? e.message : String(e));
     } finally {
@@ -87,7 +87,6 @@ export default function Today() {
     setBusy(dose.key);
     try {
       await undoDose(dose.medicine.id, dose.scheduledFor);
-      await refresh();
     } finally {
       setBusy(null);
     }
@@ -141,6 +140,8 @@ export default function Today() {
       </View>
 
       {medicines.length > 0 ? <AlarmSetupCard compact /> : null}
+
+      <OfflineBanner />
 
       {error ? (
         <Banner

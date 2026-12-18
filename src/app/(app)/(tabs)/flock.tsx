@@ -3,6 +3,7 @@ import { useEffect, useState } from 'react';
 import { Alert, Pressable, RefreshControl, Share, View } from 'react-native';
 
 import { FlockAvatar } from '@/components/flock/avatar';
+import { OfflineBanner } from '@/components/offline-banner';
 import { Screen } from '@/components/screen';
 import {
   AppText,
@@ -18,6 +19,7 @@ import {
 } from '@/components/ui';
 import type { FlockMember, FlockShare, MissedDoseAlert } from '@/lib/database.types';
 import { createInvite, fetchAlerts, memberName, removeLink, setShare } from '@/lib/flock';
+import { loadCached } from '@/lib/offline-cache';
 import { startOfDay } from '@/lib/schedule';
 import { useData } from '@/providers/data-provider';
 import { fontFamily, spacing, useTheme } from '@/theme';
@@ -48,6 +50,7 @@ function validFor(expiresAt: string | null): string {
 export default function Flock() {
   const { colors } = useTheme();
   const { profile, flock, refresh, updateProfile, pushStatus, enableFamilyAlerts } = useData();
+  const userId = profile?.id;
   const [busy, setBusy] = useState<string | null>(null);
   const [refreshing, setRefreshing] = useState(false);
   const [alerts, setAlerts] = useState<MissedDoseAlert[]>([]);
@@ -63,15 +66,18 @@ export default function Flock() {
   useEffect(() => {
     let cancelled = false;
     const ids = patientKey ? patientKey.split(',') : [];
-    fetchAlerts(ids, startOfDay(new Date()))
-      .then((rows) => {
-        if (!cancelled) setAlerts(rows);
+    const since = startOfDay(new Date());
+    const load = () => fetchAlerts(ids, since);
+    // Saved on the phone, so the last alerts still show offline.
+    (userId ? loadCached(userId, 'flockAlerts', load) : load().then((data) => ({ data })))
+      .then(({ data }) => {
+        if (!cancelled) setAlerts(data.filter((a) => new Date(a.scheduled_for) >= since));
       })
       .catch((e) => console.warn('Could not load alerts', e));
     return () => {
       cancelled = true;
     };
-  }, [patientKey, reloadKey]);
+  }, [patientKey, reloadKey, userId]);
 
   async function run(key: string, task: () => Promise<void>) {
     setBusy(key);
@@ -138,6 +144,8 @@ export default function Flock() {
         </AppText>
         <AppText muted>Family who hear about it when a dose is missed.</AppText>
       </View>
+
+      <OfflineBanner />
 
       <Section title="Looking after you">
         {caregivers.length === 0 && invites.length === 0 ? (

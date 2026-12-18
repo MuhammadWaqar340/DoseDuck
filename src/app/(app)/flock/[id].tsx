@@ -2,6 +2,7 @@ import { Stack, router, useLocalSearchParams } from 'expo-router';
 import { useEffect, useMemo, useState } from 'react';
 import { Alert, RefreshControl, Switch, View } from 'react-native';
 
+import { OfflineBanner } from '@/components/offline-banner';
 import { Screen } from '@/components/screen';
 import {
   AppText,
@@ -18,6 +19,7 @@ import {
 import type { DoseLog, MedicineWithSchedules, MissedDoseAlert } from '@/lib/database.types';
 import { medicineLabel } from '@/lib/dosey';
 import { fetchAlerts, fetchPatientDay, memberName, removeLink, setCaregiverPrefs } from '@/lib/flock';
+import { loadCached } from '@/lib/offline-cache';
 import { buildDayDoses, endOfDay, startOfDay, type DoseState } from '@/lib/schedule';
 import { useData } from '@/providers/data-provider';
 import { spacing, useTheme } from '@/theme';
@@ -43,7 +45,8 @@ function dayOf(date: Date): string {
 export default function FlockMemberScreen() {
   const { colors } = useTheme();
   const { id } = useLocalSearchParams<{ id: string }>();
-  const { flock, refresh } = useData();
+  const { flock, refresh, profile } = useData();
+  const userId = profile?.id;
   const member = flock.find((m) => m.link_id === id && m.role === 'caregiver');
   const patientId = member?.other_user_id ?? null;
   const full = member?.share === 'full';
@@ -62,21 +65,26 @@ export default function FlockMemberScreen() {
     let cancelled = false;
     const now = new Date();
     const weekAgo = startOfDay(new Date(now.getTime() - 6 * 86400_000));
-    Promise.all([
-      full ? fetchPatientDay(patientId, startOfDay(now), endOfDay(now)) : Promise.resolve(null),
-      fetchAlerts([patientId], weekAgo),
-    ])
-      .then(([day, recent]) => {
+    const load = async () => {
+      const [day, recent] = await Promise.all([
+        full ? fetchPatientDay(patientId, startOfDay(now), endOfDay(now)) : Promise.resolve(null),
+        fetchAlerts([patientId], weekAgo),
+      ]);
+      return { day, recent };
+    };
+    // Saved on the phone, so the last view of this person still shows offline.
+    (userId ? loadCached(userId, `flockMember.${patientId}.${full ? 'full' : 'missed'}`, load) : load().then((data) => ({ data })))
+      .then(({ data }) => {
         if (cancelled) return;
-        setMedicines(day?.medicines ?? []);
-        setLogs(day?.logs ?? []);
-        setAlerts(recent);
+        setMedicines(data.day?.medicines ?? []);
+        setLogs(data.day?.logs ?? []);
+        setAlerts(data.recent.filter((a) => new Date(a.scheduled_for) >= weekAgo));
       })
       .catch((e) => console.warn('Could not load family member', e));
     return () => {
       cancelled = true;
     };
-  }, [patientId, full, reloadKey]);
+  }, [patientId, full, reloadKey, userId]);
 
   const doses = useMemo(() => {
     const now = new Date();
@@ -157,6 +165,7 @@ export default function FlockMemberScreen() {
         />
       }>
       <Stack.Screen options={{ title: name }} />
+      <OfflineBanner />
 
       {openToday ? (
         <Banner tone="danger" title={`Missed: ${openToday.medicine_label} at ${timeOf(new Date(openToday.scheduled_for))}`}>

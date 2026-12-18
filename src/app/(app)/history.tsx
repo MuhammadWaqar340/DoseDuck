@@ -2,12 +2,12 @@ import { router } from 'expo-router';
 import { useEffect, useMemo, useState } from 'react';
 import { Pressable, View } from 'react-native';
 
+import { OfflineBanner } from '@/components/offline-banner';
 import { Screen } from '@/components/screen';
 import { AppText, Banner, Card, Divider, Icon, IconButton, ListRow, SectionHeader, StatusPill, type StatusTone } from '@/components/ui';
-import { fetchDoseLogs } from '@/lib/api';
 import type { DoseLog } from '@/lib/database.types';
 import { medicineLabel } from '@/lib/dosey';
-import { dayResult, dosesForDay, useStreak, type DayResult } from '@/lib/history';
+import { dayResult, dosesForDay, loadDoseLogs, useStreak, type DayResult } from '@/lib/history';
 import { formatScheduleTime, localDateString, startOfDay, type DoseState } from '@/lib/schedule';
 import { useData } from '@/providers/data-provider';
 import { radius, spacing, useTheme, type ColorName } from '@/theme';
@@ -46,7 +46,7 @@ const weekdayIndex = (d: Date) => (d.getDay() + 6) % 7;
 /** Streak, this month's taken rate, a colour-coded calendar and the doses for one day. */
 export default function History() {
   const { colors } = useTheme();
-  const { medicines, profile } = useData();
+  const { medicines, profile, todayLogs } = useData();
   const userId = profile?.id;
   const streak = useStreak();
   const today = startOfDay(new Date());
@@ -62,17 +62,24 @@ export default function History() {
     let live = true;
     const from = new Date(month.getFullYear(), month.getMonth(), 1);
     const to = new Date(month.getFullYear(), month.getMonth() + 1, 0, 23, 59, 59, 999);
-    fetchDoseLogs(userId, from, to)
-      .then((l) => {
+    loadDoseLogs(userId, from, to)
+      .then((result) => {
         if (!live) return;
-        setLogs(l);
-        setError(null);
+        if (result.complete) {
+          setLogs(result.logs);
+          setError(null);
+        } else {
+          // Offline, and this month was never loaded on this phone: don't show it as missed.
+          setLogs(null);
+          setError('This month isn’t saved on this phone yet. It will show once you’re back online.');
+        }
       })
       .catch((e) => live && setError(e instanceof Error ? e.message : String(e)));
     return () => {
       live = false;
     };
-  }, [month, userId]);
+    // todayLogs: reload after a dose is answered or synced.
+  }, [month, userId, todayLogs]);
 
   const days = useMemo(() => {
     if (!logs) return [];
@@ -103,6 +110,7 @@ export default function History() {
 
   return (
     <Screen edges={['bottom']}>
+      <OfflineBanner />
       <View style={{ flexDirection: 'row', gap: spacing.md }}>
         <Card style={{ flex: 1, gap: spacing.xxs }}>
           <View style={{ flexDirection: 'row', alignItems: 'center', gap: spacing.xs }}>

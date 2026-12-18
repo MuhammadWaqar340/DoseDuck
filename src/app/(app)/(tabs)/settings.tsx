@@ -21,6 +21,8 @@ import {
 } from '@/components/ui';
 import { DoseyAlarm, hasDoseyAlarm, setNativeReporting, testNativeAlarm } from '@/lib/alarm';
 import { forgetDeviceKey } from '@/lib/flock';
+import { clearUserCache } from '@/lib/offline-cache';
+import { flushOutbox } from '@/lib/outbox';
 import { unregisterFamilyAlerts } from '@/lib/push';
 import { LANGUAGES, TONE_ICONS, TONES, VOICE_MODES } from '@/lib/dosey';
 import { formatTrialEnd, hasFullAccess, isPurchased } from '@/lib/plan';
@@ -108,7 +110,14 @@ export default function Settings() {
     await Promise.all([forgetDeviceKey(), unregisterFamilyAlerts()]).catch((e) =>
       console.warn('Sign-out cleanup failed', e),
     );
-    await supabase.auth.signOut();
+    // Nothing about this account stays on the phone, except answers still waiting to sync.
+    if (profile) {
+      await flushOutbox(profile.id).catch(() => {});
+      await clearUserCache(profile.id).catch((e) => console.warn('Could not clear the offline cache', e));
+    }
+    const { error } = await supabase.auth.signOut();
+    // Offline, the session can't be revoked on the server; sign out of this phone anyway.
+    if (error) await supabase.auth.signOut({ scope: 'local' });
   }
 
   return (

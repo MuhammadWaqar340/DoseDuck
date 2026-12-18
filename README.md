@@ -91,7 +91,25 @@ One-time setup:
 
 Until the secret is set, purchases are not confirmed and Google refunds them after 3 days.
 
-Coming next: iOS AlarmKit alarm and iPhone purchases, history and streaks, offline cache.
+## Offline
+
+DoseDuck saves what it last loaded on the phone (per account, in AsyncStorage), so it opens and
+works with no connection:
+
+- Today's doses, medicines and schedules, the streak, settings and the flock show the last saved
+  copy, with a "You're offline" banner and the time it was saved.
+- Taken, Skip and Undo (from the app, a notification or the lock-screen alarm) are saved in an
+  outbox on the phone, shown at once, and sent to Supabase when the connection is back. Sending is
+  safe to repeat (`log_dose` upserts by medicine and time), so nothing is counted twice. Snooze is
+  local and needs no sync.
+- The app checks again when it comes to the foreground and every 30 seconds while it is open and
+  offline. The native alarm keeps its own queue and reports in the background as before.
+
+Limits: adding, editing or deleting medicines, changing settings and flock changes still need a
+connection. History months that were never opened online can't be shown offline. The first
+sign-in needs a connection. The web build keeps no offline copy of the session.
+
+Coming next: iOS AlarmKit alarm and iPhone purchases, history and streaks.
 
 ## Run it
 

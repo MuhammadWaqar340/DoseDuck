@@ -1,6 +1,7 @@
 import { router } from 'expo-router';
 import { Pressable, RefreshControl, View } from 'react-native';
 
+import { OfflineBanner } from '@/components/offline-banner';
 import { Screen } from '@/components/screen';
 import { AppText, Button, Card, Icon, IconButton, StatusPill } from '@/components/ui';
 import { FORMS, medicineLabel } from '@/lib/dosey';
@@ -22,6 +23,8 @@ export default function Medicines() {
           <IconButton icon="add" label="Add a medicine" variant="primary" onPress={() => router.push('/medicine/new')} />
         ) : null}
       </View>
+
+      <OfflineBanner />
 
       {medicines.length === 0 && !isLoading ? (
         <Card style={{ alignItems: 'center', paddingVertical: spacing.xl }}>

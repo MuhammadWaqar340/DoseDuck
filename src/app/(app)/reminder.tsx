@@ -6,7 +6,6 @@ import { SafeAreaView } from 'react-native-safe-area-context';
 
 import { Dosey } from '@/components/dosey';
 import { AppText, Button } from '@/components/ui';
-import { logDose } from '@/lib/api';
 import { doseDetail, medicineLabel, reminderMessage } from '@/lib/dosey';
 import { snoozeReminder } from '@/lib/reminders';
 import { hasFullAccess } from '@/lib/plan';
@@ -21,7 +20,7 @@ const SKIP_REASONS = ['Felt sick', 'Ran out', 'Doctor said stop', 'Other'];
 export default function Reminder() {
   const { colors } = useTheme();
   const params = useLocalSearchParams<{ medicineId: string; scheduleId?: string; scheduledFor: string }>();
-  const { medicines, profile, refresh } = useData();
+  const { medicines, profile, recordDose } = useData();
   const medicine = medicines.find((m) => m.id === params.medicineId);
   const scheduledFor = new Date(params.scheduledFor);
   const [busy, setBusy] = useState(false);
@@ -61,14 +60,14 @@ export default function Reminder() {
     if (!medicine) return;
     setBusy(true);
     try {
-      await logDose({
+      // Saved on the phone first (works offline) and synced when it can be.
+      await recordDose({
         medicineId: medicine.id,
         scheduleId: params.scheduleId || null,
         scheduledFor,
         status,
         skipReason: reason ?? null,
       });
-      await refresh();
       if (status === 'taken') {
         stopVoice();
         Notifications.dismissAllNotificationsAsync().catch(() => {});

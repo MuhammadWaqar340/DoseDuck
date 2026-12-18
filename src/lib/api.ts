@@ -13,9 +13,61 @@ type ProfileUpdate = Database['public']['Tables']['profiles']['Update'];
 
 export type ScheduleDraft = { time_of_day: string; weekdays: number[] };
 
-function check<T>(result: { data: T | null; error: { message: string } | null }): T {
-  if (result.error) throw new Error(result.error.message);
+/** A failed Supabase call. `status` is 0 when the request never reached the server. */
+export class ApiError extends Error {
+  status: number;
+  code: string;
+  constructor(message: string, status: number, code: string) {
+    super(message);
+    this.name = 'ApiError';
+    this.status = status;
+    this.code = code;
+  }
+}
+
+function check<T>(result: {
+  data: T | null;
+  error: { message: string; code?: string } | null;
+  status?: number;
+}): T {
+  if (result.error) throw toApiError(result.error, result.status);
   return result.data as T;
+}
+
+export const OFFLINE_MESSAGE = 'You’re offline. Try again when you’re back online.';
+
+/** Turn a Supabase error into an ApiError, with plain words when the phone is offline. */
+export function toApiError(error: { message: string; code?: string }, status?: number): ApiError {
+  // Supabase answers status 0 when the request never got a response.
+  if (status === 0) return new ApiError(OFFLINE_MESSAGE, 0, error.code ?? '');
+  return new ApiError(error.message, status ?? -1, error.code ?? '');
+}
+
+/** True when the phone could not reach Supabase (no connection, airplane mode, DNS). */
+export function isOfflineError(e: unknown): boolean {
+  if (e instanceof ApiError) return e.status === 0;
+  const message = e instanceof Error ? e.message : String(e);
+  return /network request failed|failed to fetch|network error|fetcherror|timed? ?out|offline/i.test(
+    message,
+  );
+}
+
+/**
+ * Worth trying again later: offline, server trouble, rate limits, or a session that
+ * could not be refreshed yet. Anything else (a deleted medicine, bad input) never will.
+ */
+export function isRetryableError(e: unknown): boolean {
+  if (isOfflineError(e)) return true;
+  if (!(e instanceof ApiError)) return false;
+  return (
+    e.status >= 500 ||
+    e.status === 401 ||
+    e.status === 403 ||
+    e.status === 408 ||
+    e.status === 429 ||
+    e.code === '42501' ||
+    e.code.startsWith('PGRST3')
+  );
 }
 
 export async function fetchProfile(userId: string): Promise<Profile | null> {
