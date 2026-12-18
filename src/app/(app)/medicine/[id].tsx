@@ -175,7 +175,13 @@ export default function MedicineEditor() {
         text: 'Delete',
         style: 'destructive',
         onPress: async () => {
-          await deleteMedicine(existing.id);
+          try {
+            await deleteMedicine(existing.id);
+          } catch (e) {
+            // Offline: medicine changes need a connection (only dose answers are queued).
+            Alert.alert('Could not delete', e instanceof Error ? e.message : String(e));
+            return;
+          }
           deleteOwnVoice(existing.id);
           await refresh();
           router.back();

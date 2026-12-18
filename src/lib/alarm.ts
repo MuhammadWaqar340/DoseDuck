@@ -225,6 +225,8 @@ export type PendingAction = {
   scheduledFor: string;
   status: 'taken' | 'skipped';
   skipReason: string | null;
+  /** When it was tapped (ISO). */
+  at?: string;
 };
 
 /**

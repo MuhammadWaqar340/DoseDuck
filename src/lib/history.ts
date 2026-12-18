@@ -2,8 +2,9 @@ import AsyncStorage from '@react-native-async-storage/async-storage';
 import { useCallback, useEffect, useState } from 'react';
 
 import type { IconName } from '@/components/ui/icon';
-import { fetchDoseLogs } from '@/lib/api';
 import type { DoseLog, MedicineWithSchedules } from '@/lib/database.types';
+import { fetchDoseLogsCached, readCache, writeCache } from '@/lib/offline-cache';
+import { readOps, withPendingOps } from '@/lib/outbox';
 import { buildDayDoses, endOfDay, localDateString, startOfDay, type TodayDose } from '@/lib/schedule';
 import { useData } from '@/providers/data-provider';
 
@@ -87,25 +88,42 @@ export function computeStreak(medicines: MedicineWithSchedules[], logs: DoseLog[
   return { current, best: Math.max(best, current) };
 }
 
+/**
+ * Dose logs for a range, with answers still waiting to sync laid over them. Offline, the
+ * copy saved on the phone; `complete` is false if part of the range was never loaded here.
+ */
+export async function loadDoseLogs(userId: string, from: Date, to: Date) {
+  const [result, ops] = await Promise.all([fetchDoseLogsCached(userId, from, to), readOps(userId)]);
+  const logs = withPendingOps(result.data, [], ops, userId, { from, to }).logs;
+  return { logs, fromCache: result.fromCache, complete: result.complete };
+}
+
 /** Per account, so a second account on the same phone starts its own pond. */
 const bestKey = (userId: string) => `doseduck.bestStreak.${userId}`;
 
 /**
  * The streak, read from the last 90 days of dose logs. The best streak is also
- * kept on the phone, so Dosey's pond never loses what it has earned.
+ * kept on the phone, so Dosey's pond never loses what it has earned. Offline, the streak
+ * comes from the saved logs, or from the last streak worked out if those don't reach back far enough.
  */
 export function useStreak() {
   const { medicines, todayLogs, profile } = useData();
   const userId = profile?.id;
   const [logs, setLogs] = useState<DoseLog[] | null>(null);
+  const [lastKnown, setLastKnown] = useState<StreakInfo | null>(null);
   const [savedBest, setSavedBest] = useState(0);
 
   const load = useCallback(async () => {
     if (!userId) return;
     const now = new Date();
     const from = addDays(startOfDay(now), -STREAK_LOOKBACK_DAYS);
-    const [l, best] = await Promise.all([fetchDoseLogs(userId, from, endOfDay(now)), AsyncStorage.getItem(bestKey(userId))]);
-    setLogs(l);
+    const [result, best, known] = await Promise.all([
+      loadDoseLogs(userId, from, endOfDay(now)),
+      AsyncStorage.getItem(bestKey(userId)),
+      readCache<StreakInfo>(userId, 'streak'),
+    ]);
+    setLogs(result.complete ? result.logs : null);
+    setLastKnown(known);
     setSavedBest(Number(best) || 0);
   }, [userId]);
 
@@ -116,14 +134,19 @@ export function useStreak() {
     // Reload whenever today's answers change.
   }, [load, todayLogs]);
 
-  const streak = logs ? computeStreak(medicines, logs) : null;
+  const streak = logs ? computeStreak(medicines, logs) : lastKnown;
   const best = Math.max(savedBest, streak?.best ?? 0);
 
   useEffect(() => {
     if (userId && streak && best > savedBest) AsyncStorage.setItem(bestKey(userId), String(best)).catch(() => {});
   }, [userId, streak, best, savedBest]);
 
-  return { current: streak?.current ?? 0, best, loaded: logs !== null, reload: load };
+  const current = streak?.current ?? 0;
+  useEffect(() => {
+    if (userId && logs) writeCache(userId, 'streak', { current, best });
+  }, [userId, logs, current, best]);
+
+  return { current, best, loaded: streak !== null, reload: load };
 }
 
 /** Dosey's pond: one reward for each streak milestone. */
