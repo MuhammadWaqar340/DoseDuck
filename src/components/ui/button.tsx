@@ -38,6 +38,8 @@ export type ButtonProps = {
   disabled?: boolean;
   accessibilityLabel?: string;
   style?: StyleProp<ViewStyle>;
+  /** Shrink the label a little instead of cutting it off when the button is narrow. */
+  fit?: boolean;
 };
 
 export function Button({
@@ -50,6 +52,7 @@ export function Button({
   disabled,
   accessibilityLabel,
   style,
+  fit,
 }: ButtonProps) {
   const { colors } = useTheme();
   const v = VARIANTS[variant];
@@ -94,6 +97,8 @@ export function Button({
           <AppText
             variant={size === 'hero' ? 'headline' : s.text}
             numberOfLines={1}
+            adjustsFontSizeToFit={fit}
+            minimumFontScale={fit ? 0.7 : undefined}
             style={{ color: fg, flexShrink: 1 }}>
             {title}
           </AppText>

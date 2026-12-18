@@ -2,9 +2,10 @@ import * as Notifications from 'expo-notifications';
 import { router, useLocalSearchParams } from 'expo-router';
 import { useEffect, useState } from 'react';
 import { Alert, View } from 'react-native';
+import { useReducedMotion } from 'react-native-reanimated';
 import { SafeAreaView } from 'react-native-safe-area-context';
 
-import { Dosey } from '@/components/dosey';
+import { HAPPY_MS, ReminderDosey, SLEEPY_MS, useWaitingMood } from '@/components/reminder-dosey';
 import { AppText, Button } from '@/components/ui';
 import { doseDetail, medicineLabel, reminderMessage } from '@/lib/dosey';
 import { snoozeReminder } from '@/lib/reminders';
@@ -16,7 +17,12 @@ import { radius, spacing, useTheme } from '@/theme';
 
 const SKIP_REASONS = ['Felt sick', 'Ran out', 'Doctor said stop', 'Other'];
 
-/** Full-screen reminder: big Dosey, the medicine, and Taken / Snooze / Skip. */
+const wait = (ms: number) => new Promise((resolve) => setTimeout(resolve, ms));
+
+/**
+ * Full-screen reminder: Dosey floating in the pond, the medicine, and Taken / Snooze / Skip.
+ * Dosey grows sad while the dose waits, gets sleepy on Snooze and flaps happily on Taken.
+ */
 export default function Reminder() {
   const { colors } = useTheme();
   const params = useLocalSearchParams<{ medicineId: string; scheduleId?: string; scheduledFor: string }>();
@@ -25,6 +31,10 @@ export default function Reminder() {
   const scheduledFor = new Date(params.scheduledFor);
   const [busy, setBusy] = useState(false);
   const [askReason, setAskReason] = useState(false);
+  const waitingMood = useWaitingMood(scheduledFor);
+  // Set when Taken or Snooze is pressed: Dosey reacts before the screen moves on.
+  const [ending, setEnding] = useState<'happy' | 'sleepy' | null>(null);
+  const reduceMotion = useReducedMotion();
 
   const message =
     medicine && profile
@@ -57,19 +67,28 @@ export default function Reminder() {
   }
 
   async function act(status: 'taken' | 'skipped', reason?: string) {
-    if (!medicine) return;
-    setBusy(true);
+    if (!medicine || ending) return;
+    const taken = status === 'taken';
+    if (taken) {
+      stopVoice();
+      setEnding('happy');
+    } else {
+      setBusy(true);
+    }
     try {
       // Saved on the phone first (works offline) and synced when it can be.
-      await recordDose({
-        medicineId: medicine.id,
-        scheduleId: params.scheduleId || null,
-        scheduledFor,
-        status,
-        skipReason: reason ?? null,
-      });
-      if (status === 'taken') {
-        stopVoice();
+      // Dosey's happy flap plays meanwhile.
+      await Promise.all([
+        recordDose({
+          medicineId: medicine.id,
+          scheduleId: params.scheduleId || null,
+          scheduledFor,
+          status,
+          skipReason: reason ?? null,
+        }),
+        taken ? wait(reduceMotion ? 300 : HAPPY_MS) : null,
+      ]);
+      if (taken) {
         Notifications.dismissAllNotificationsAsync().catch(() => {});
         router.replace({
           pathname: '/thanks',
@@ -79,6 +98,7 @@ export default function Reminder() {
         close();
       }
     } catch (e) {
+      setEnding(null);
       Alert.alert('Could not save', e instanceof Error ? e.message : String(e));
     } finally {
       setBusy(false);
@@ -86,18 +106,28 @@ export default function Reminder() {
   }
 
   async function snooze() {
-    if (!medicine || !profile) return;
+    if (!medicine || !profile || ending) return;
     const schedule = medicine.schedules.find((s) => s.id === params.scheduleId);
     const { hour, minute } = schedule
       ? parseTime(schedule.time_of_day)
       : { hour: scheduledFor.getHours(), minute: scheduledFor.getMinutes() };
-    await snoozeReminder(
-      medicine,
-      profile,
-      { medicineId: medicine.id, scheduleId: params.scheduleId || null, hour, minute },
-      scheduledFor,
-    );
-    close();
+    stopVoice();
+    setEnding('sleepy');
+    try {
+      await Promise.all([
+        snoozeReminder(
+          medicine,
+          profile,
+          { medicineId: medicine.id, scheduleId: params.scheduleId || null, hour, minute },
+          scheduledFor,
+        ),
+        wait(reduceMotion ? 300 : SLEEPY_MS),
+      ]);
+      close();
+    } catch (e) {
+      setEnding(null);
+      Alert.alert('Could not snooze', e instanceof Error ? e.message : String(e));
+    }
   }
 
   if (!medicine) {
@@ -117,17 +147,7 @@ export default function Reminder() {
   return (
     <SafeAreaView style={{ flex: 1, backgroundColor: colors.pond, paddingHorizontal: spacing.xl }}>
       <View style={{ flex: 1, alignItems: 'center', justifyContent: 'center', gap: spacing.md }}>
-        <View
-          style={{
-            width: 216,
-            height: 216,
-            borderRadius: radius.full,
-            backgroundColor: 'rgba(255,255,255,0.10)',
-            alignItems: 'center',
-            justifyContent: 'center',
-          }}>
-          <Dosey mood="reminding" size={172} pill={medicine.color} />
-        </View>
+        <ReminderDosey mood={ending ?? waitingMood} size={216} pill={medicine.color} />
         <AppText variant="overline" color="accent" center>
           {`Time for your medicine · ${time}`}
         </AppText>
@@ -165,7 +185,7 @@ export default function Reminder() {
         </View>
       ) : (
         <View style={{ gap: spacing.md, paddingBottom: spacing.xl }}>
-          <Button title="Taken" icon="check" variant="accent" size="hero" onPress={() => act('taken')} loading={busy} />
+          <Button title="Taken" icon="check" variant="accent" size="hero" onPress={() => act('taken')} disabled={ending === 'sleepy'} />
           <View style={{ flexDirection: 'row', gap: spacing.md }}>
             <Button
               title={`Snooze ${profile?.snooze_minutes ?? 10} min`}
@@ -173,9 +193,20 @@ export default function Reminder() {
               variant="onPond"
               size="lg"
               onPress={snooze}
-              style={{ flex: 1 }}
+              disabled={!!ending}
+              fit
+              style={{ flex: 1, paddingHorizontal: spacing.md }}
             />
-            <Button title="Skip" icon="skip" variant="onPond" size="lg" onPress={() => setAskReason(true)} style={{ flex: 1 }} />
+            <Button
+              title="Skip"
+              icon="skip"
+              variant="onPond"
+              size="lg"
+              onPress={() => setAskReason(true)}
+              disabled={!!ending}
+              fit
+              style={{ flex: 1, paddingHorizontal: spacing.md }}
+            />
           </View>
           <Button
             title="Say it again"
