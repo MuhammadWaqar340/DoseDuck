@@ -26,5 +26,9 @@ class AlarmReceiver : BroadcastReceiver() {
       return
     }
     AlarmService.start(context, entry, scheduledFor)
+    // If nobody answers, tell the family later (only for users who invited someone).
+    Escalation.arm(context, entry, scheduledFor)
+    // A good moment to retry reports that could not be sent earlier.
+    Reporter.flushAsync(context)
   }
 }

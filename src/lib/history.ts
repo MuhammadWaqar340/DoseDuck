@@ -94,17 +94,19 @@ const BEST_KEY = 'doseduck.bestStreak';
  * kept on the phone, so Dosey's pond never loses what it has earned.
  */
 export function useStreak() {
-  const { medicines, todayLogs } = useData();
+  const { medicines, todayLogs, profile } = useData();
+  const userId = profile?.id;
   const [logs, setLogs] = useState<DoseLog[] | null>(null);
   const [savedBest, setSavedBest] = useState(0);
 
   const load = useCallback(async () => {
+    if (!userId) return;
     const now = new Date();
     const from = addDays(startOfDay(now), -STREAK_LOOKBACK_DAYS);
-    const [l, best] = await Promise.all([fetchDoseLogs(from, endOfDay(now)), AsyncStorage.getItem(BEST_KEY)]);
+    const [l, best] = await Promise.all([fetchDoseLogs(userId, from, endOfDay(now)), AsyncStorage.getItem(BEST_KEY)]);
     setLogs(l);
     setSavedBest(Number(best) || 0);
-  }, []);
+  }, [userId]);
 
   useEffect(() => {
     // load() sets state only after awaiting the network.

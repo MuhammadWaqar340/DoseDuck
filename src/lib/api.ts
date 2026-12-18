@@ -30,11 +30,16 @@ export async function updateProfile(userId: string, patch: ProfileUpdate): Promi
   );
 }
 
-export async function fetchMedicines(): Promise<MedicineWithSchedules[]> {
+/**
+ * A user's medicines. Always filtered by owner: caregivers with "full" sharing can also
+ * read a patient's rows, and those must never be scheduled on the caregiver's phone.
+ */
+export async function fetchMedicines(userId: string): Promise<MedicineWithSchedules[]> {
   const rows = check(
     await supabase
       .from('medicines')
       .select('*, schedules(*)')
+      .eq('user_id', userId)
       .order('created_at', { ascending: true }),
   );
   return rows.map((m) => ({
@@ -73,11 +78,12 @@ export async function deleteMedicine(id: string): Promise<void> {
   check(await supabase.from('medicines').delete().eq('id', id));
 }
 
-export async function fetchDoseLogs(from: Date, to: Date): Promise<DoseLog[]> {
+export async function fetchDoseLogs(userId: string, from: Date, to: Date): Promise<DoseLog[]> {
   return check(
     await supabase
       .from('dose_logs')
       .select('*')
+      .eq('user_id', userId)
       .gte('scheduled_for', from.toISOString())
       .lte('scheduled_for', to.toISOString()),
   );

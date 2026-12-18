@@ -35,6 +35,8 @@ type DoseyAlarmNative = {
   openFullScreenSettings(): Promise<void>;
   openBatterySettings(): Promise<void>;
   openNotificationSettings(): Promise<void>;
+  /** Send Taken / Skip / missed reports waiting on the phone (runs in the background). */
+  flushReports(): Promise<void>;
 };
 
 const native =
@@ -114,11 +116,31 @@ function buildEntry(
   };
 }
 
+/**
+ * How the native alarm reaches Supabase with the app closed: it sends Taken / Skip right
+ * away, and reports a dose still open `alertMinutes` after its time so the family is told.
+ * alertMinutes 0 means nobody is looking after this user, so no missed-dose checks.
+ */
+export type NativeReporting = {
+  url: string;
+  apiKey: string;
+  deviceKey: string;
+  alertMinutes: number;
+};
+
+let reporting: NativeReporting | null = null;
+
+/** Set before reminders are synced; read each time alarms are armed. */
+export function setNativeReporting(next: NativeReporting | null): void {
+  reporting = next;
+}
+
 function settingsJson(profile: Profile): string {
   return JSON.stringify({
     snoozeMinutes: profile.snooze_minutes,
     labels: LABELS[profile.language] ?? LABELS.en,
     skipReasons: SKIP_REASONS,
+    report: reporting,
   });
 }
 

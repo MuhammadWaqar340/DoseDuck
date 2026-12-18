@@ -46,7 +46,8 @@ const weekdayIndex = (d: Date) => (d.getDay() + 6) % 7;
 /** Streak, this month's taken rate, a colour-coded calendar and the doses for one day. */
 export default function History() {
   const { colors } = useTheme();
-  const { medicines } = useData();
+  const { medicines, profile } = useData();
+  const userId = profile?.id;
   const streak = useStreak();
   const today = startOfDay(new Date());
   const [month, setMonth] = useState(() => new Date(today.getFullYear(), today.getMonth(), 1));
@@ -57,10 +58,11 @@ export default function History() {
   const isThisMonth = month.getFullYear() === today.getFullYear() && month.getMonth() === today.getMonth();
 
   useEffect(() => {
+    if (!userId) return;
     let live = true;
     const from = new Date(month.getFullYear(), month.getMonth(), 1);
     const to = new Date(month.getFullYear(), month.getMonth() + 1, 0, 23, 59, 59, 999);
-    fetchDoseLogs(from, to)
+    fetchDoseLogs(userId, from, to)
       .then((l) => {
         if (!live) return;
         setLogs(l);
@@ -70,7 +72,7 @@ export default function History() {
     return () => {
       live = false;
     };
-  }, [month]);
+  }, [month, userId]);
 
   const days = useMemo(() => {
     if (!logs) return [];

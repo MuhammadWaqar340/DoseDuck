@@ -49,6 +49,10 @@ const ICONS = {
   verified: { ios: 'checkmark.seal', android: 'verified' },
   bedtime: { ios: 'moon', android: 'bedtime' },
   history: { ios: 'clock.arrow.circlepath', android: 'history' },
+  // Family flock
+  flock: { ios: 'person.2', android: 'group' },
+  personAdd: { ios: 'person.badge.plus', android: 'person_add' },
+  share: { ios: 'square.and.arrow.up', android: 'share' },
   streak: { ios: 'flame.fill', android: 'local_fire_department' },
   calendar: { ios: 'calendar', android: 'calendar_month' },
   trophy: { ios: 'trophy', android: 'emoji_events' },

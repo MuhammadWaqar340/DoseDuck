@@ -110,6 +110,24 @@ object AlarmStore {
     prefs(context).edit().putString(KEY_PENDING, keep.toString()).apply()
   }
 
+  // Generic JSON-array queues (reports to Supabase, missed-dose checks) --------
+
+  @Synchronized
+  fun readQueue(context: Context, key: String): JSONArray =
+    try { JSONArray(prefs(context).getString(key, null) ?: "[]") } catch (e: Exception) { JSONArray() }
+
+  /** Read, change and save a queue in one step. commit() so a receiver's process can die right after. */
+  @Synchronized
+  fun mutateQueue(context: Context, key: String, change: (JSONArray) -> JSONArray) {
+    val next = change(readQueue(context, key))
+    prefs(context).edit().putString(key, next.toString()).commit()
+  }
+
+  /** At sign-out: forget the reporting settings so nothing is sent for the old account. */
+  fun clearSettings(context: Context) {
+    prefs(context).edit().remove(KEY_SETTINGS).commit()
+  }
+
   private fun pendingArray(context: Context): JSONArray =
     try { JSONArray(prefs(context).getString(KEY_PENDING, null) ?: "[]") } catch (e: Exception) { JSONArray() }
 }

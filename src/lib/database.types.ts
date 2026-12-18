@@ -17,6 +17,7 @@ export type MedicineForm =
   | 'other';
 export type DoseStatus = 'taken' | 'skipped' | 'missed';
 export type DuckLanguage = 'en' | 'ur' | 'hi' | 'ar' | 'es';
+export type FlockShare = 'missed_only' | 'full';
 
 export type Database = {
   public: {
@@ -30,6 +31,8 @@ export type Database = {
           language: DuckLanguage;
           voice_mode: VoiceMode;
           snooze_minutes: number;
+          caregiver_alert_minutes: number;
+          time_zone: string | null;
           trial_started_at: string;
           purchased_at: string | null;
           created_at: string;
@@ -45,6 +48,8 @@ export type Database = {
           snooze_minutes?: number;
         };
         Update: {
+          caregiver_alert_minutes?: number;
+          time_zone?: string | null;
           display_name?: string | null;
           duck_name?: string;
           tone?: DoseyTone;
@@ -150,6 +155,43 @@ export type Database = {
           },
         ];
       };
+      flock_links: {
+        Row: {
+          id: string;
+          patient_id: string;
+          caregiver_id: string | null;
+          invite_code: string | null;
+          invite_expires_at: string | null;
+          share: FlockShare;
+          alerts_enabled: boolean;
+          nickname: string | null;
+          created_at: string;
+          accepted_at: string | null;
+        };
+        Insert: never;
+        Update: never;
+        Relationships: [];
+      };
+      push_tokens: {
+        Row: { token: string; user_id: string; platform: string | null; updated_at: string };
+        Insert: never;
+        Update: never;
+        Relationships: [];
+      };
+      missed_dose_alerts: {
+        Row: {
+          id: string;
+          patient_id: string;
+          medicine_id: string;
+          scheduled_for: string;
+          medicine_label: string;
+          created_at: string;
+          taken_at: string | null;
+        };
+        Insert: never;
+        Update: never;
+        Relationships: [];
+      };
     };
     Views: { [_ in never]: never };
     Functions: {
@@ -163,12 +205,43 @@ export type Database = {
         };
         Returns: Database['public']['Tables']['dose_logs']['Row'];
       };
+      report_missed_dose: {
+        Args: { p_medicine_id: string; p_scheduled_for: string };
+        Returns: string | null;
+      };
+      register_device_key: { Args: Record<string, never>; Returns: string };
+      revoke_device_key: { Args: { p_key: string }; Returns: undefined };
+      device_report: {
+        Args: {
+          p_device_key: string;
+          p_kind: 'taken' | 'skipped' | 'missed';
+          p_medicine_id: string;
+          p_schedule_id: string | null;
+          p_scheduled_for: string;
+          p_skip_reason?: string | null;
+        };
+        Returns: string;
+      };
+      register_push_token: { Args: { p_token: string; p_platform: string }; Returns: undefined };
+      unregister_push_token: { Args: { p_token: string }; Returns: undefined };
+      create_flock_invite: {
+        Args: { p_share?: FlockShare };
+        Returns: Database['public']['Tables']['flock_links']['Row'];
+      };
+      join_flock: { Args: { p_code: string; p_nickname?: string | null }; Returns: JoinResult };
+      set_flock_share: { Args: { p_link_id: string; p_share: FlockShare }; Returns: undefined };
+      set_flock_caregiver_prefs: {
+        Args: { p_link_id: string; p_alerts_enabled: boolean; p_nickname: string | null };
+        Returns: undefined;
+      };
+      my_flock: { Args: Record<string, never>; Returns: FlockMember[] };
     };
     Enums: {
       dosey_tone: DoseyTone;
       voice_mode: VoiceMode;
       medicine_form: MedicineForm;
       dose_status: DoseStatus;
+      flock_share: FlockShare;
     };
     CompositeTypes: { [_ in never]: never };
   };
@@ -179,3 +252,25 @@ export type Medicine = Database['public']['Tables']['medicines']['Row'];
 export type Schedule = Database['public']['Tables']['schedules']['Row'];
 export type DoseLog = Database['public']['Tables']['dose_logs']['Row'];
 export type MedicineWithSchedules = Medicine & { schedules: Schedule[] };
+
+export type JoinResult = 'joined' | 'not_found' | 'expired' | 'own_code' | 'already' | 'too_many';
+export type MissedDoseAlert = Database['public']['Tables']['missed_dose_alerts']['Row'];
+
+/** One row of my_flock(): a link seen from the signed-in user's side. */
+export type FlockMember = {
+  link_id: string;
+  /** 'patient': I am looked after by other_user. 'caregiver': I look after other_user. */
+  role: 'patient' | 'caregiver';
+  other_user_id: string | null;
+  other_name: string | null;
+  share: FlockShare;
+  alerts_enabled: boolean;
+  nickname: string | null;
+  invite_code: string | null;
+  invite_expires_at: string | null;
+  accepted_at: string | null;
+  created_at: string;
+  other_has_push: boolean;
+  /** Minutes the patient waits before an alert goes out. */
+  alert_minutes: number;
+};

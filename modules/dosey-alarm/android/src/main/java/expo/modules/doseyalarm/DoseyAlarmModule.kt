@@ -35,6 +35,15 @@ class DoseyAlarmModule : Module() {
 
     AsyncFunction("cancelAll") {
       AlarmScheduler.cancelAll(context)
+      // Sign-out: stop family checks and forget the device key and anything unsent.
+      Escalation.cancelAll(context)
+      Reporter.clear(context)
+      AlarmStore.clearSettings(context)
+    }
+
+    /** Send Taken / Skip / missed reports waiting on the phone, in the background. */
+    AsyncFunction("flushReports") {
+      Reporter.flushAsync(context)
     }
 
     AsyncFunction("getScheduledCount") {
