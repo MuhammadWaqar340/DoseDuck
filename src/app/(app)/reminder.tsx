@@ -36,6 +36,8 @@ export default function Reminder() {
   const [ending, setEnding] = useState<'happy' | 'sleepy' | null>(null);
   const reduceMotion = useReducedMotion();
 
+  // Once Dosey turns sad, the line changes too: Dosey is still sick and the dose still waits.
+  const stage = waitingMood === 'hopeful' ? 'due' : 'late';
   const message =
     medicine && profile
       ? reminderMessage({
@@ -44,12 +46,16 @@ export default function Reminder() {
           tone: profile.tone,
           language: profile.language,
           duckName: profile.duck_name,
+          userName: profile.display_name,
+          stage,
+          seed: Math.floor(scheduledFor.getTime() / 60_000),
         })
       : '';
 
-  // Speak as soon as the screen opens: the user's own recording if they chose it, else Dosey.
+  // Speak as soon as the screen opens, and again when Dosey starts feeling sicker:
+  // the user's own recording if they chose it, else Dosey.
   useEffect(() => {
-    if (!medicine || !profile || profile.voice_mode === 'silent') return;
+    if (ending || !medicine || !profile || profile.voice_mode === 'silent') return;
     if (!hasFullAccess(profile)) return; // Dosey's voice is part of the one-time unlock
     if (profile.voice_mode === 'own_first' && hasOwnVoice(medicine.id)) {
       playOwnVoice(medicine.id);
@@ -57,6 +63,8 @@ export default function Reminder() {
       speakAsDosey(message, profile.language);
     }
     return () => stopVoice();
+    // `ending` is left out on purpose: Taken and Snooze stop the voice themselves.
+    // eslint-disable-next-line react-hooks/exhaustive-deps
   }, [medicine, profile, message]);
 
   function close() {

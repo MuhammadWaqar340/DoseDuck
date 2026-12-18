@@ -124,7 +124,7 @@ export default function Today() {
         <Dosey mood={mood} size={104} pill={focus?.medicine.color} />
         <View style={{ flex: 1, gap: spacing.xs }}>
           <AppText variant="subtitle" color="onPond">
-            {moodLine(mood, profile?.tone ?? 'cheerful', duckName)}
+            {moodLine(mood, profile?.tone ?? 'cheerful', duckName, profile?.display_name)}
           </AppText>
           {doses.length > 0 ? (
             <>

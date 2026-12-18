@@ -2,7 +2,7 @@ import { requireOptionalNativeModule } from 'expo';
 import { Platform } from 'react-native';
 
 import type { DoseLog, DuckLanguage, MedicineWithSchedules, Profile } from '@/lib/database.types';
-import { FORMS, LANGUAGES, medicineLabel, reminderMessage, reminderTitle } from '@/lib/dosey';
+import { FORMS, LANGUAGES, medicineLabel, reminderMessage, reminderTitle, type ReminderStage } from '@/lib/dosey';
 import { formatTime, parseTime } from '@/lib/schedule';
 import { hasOwnVoice, voiceFile } from '@/lib/voice';
 
@@ -87,8 +87,17 @@ function buildEntry(
   hour: number,
   minute: number,
   extra: Partial<AlarmEntry> & Pick<AlarmEntry, 'id' | 'scheduleId'>,
+  stage: ReminderStage = 'due',
 ): AlarmEntry {
   const time = formatTime(hour, minute);
+  const words = {
+    medicine,
+    time,
+    tone: profile.tone,
+    duckName: profile.duck_name,
+    userName: profile.display_name,
+    stage,
+  };
   const lang = LANGUAGES.find((l) => l.value === profile.language) ?? LANGUAGES[0];
   const form = FORMS.find((f) => f.value === medicine.form);
   const ownVoice = profile.voice_mode === 'own_first' && hasOwnVoice(medicine.id);
@@ -100,8 +109,8 @@ function buildEntry(
     startDate: medicine.start_date,
     endDate: medicine.end_date,
     title: reminderTitle(profile.duck_name, profile.language),
-    message: reminderMessage({ medicine, time, tone: profile.tone, language: profile.language, duckName: profile.duck_name }),
-    fallbackMessage: reminderMessage({ medicine, time, tone: profile.tone, language: 'en', duckName: profile.duck_name }),
+    message: reminderMessage({ ...words, language: profile.language }),
+    fallbackMessage: reminderMessage({ ...words, language: 'en' }),
     speechLanguage: lang.speech,
     rtl: lang.rtl,
     label: medicineLabel(medicine),
@@ -169,7 +178,7 @@ export async function setNativeAlarms(
   return native.setAlarms(JSON.stringify(entries), settingsJson(profile), handled);
 }
 
-/** Ring again later for the dose at `scheduledFor`. */
+/** Ring again later for the dose at `scheduledFor`. Dosey says the dose is still waiting. */
 export async function snoozeNative(
   medicine: MedicineWithSchedules,
   profile: Profile,
@@ -182,7 +191,7 @@ export async function snoozeNative(
     scheduleId,
     onceAt: Date.now() + profile.snooze_minutes * 60_000,
     scheduledFor: scheduledFor.getTime(),
-  });
+  }, 'late');
   await native.scheduleOnce(JSON.stringify(entry));
 }
 

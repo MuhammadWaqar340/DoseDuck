@@ -120,11 +120,12 @@ export default function MedicineEditor() {
     const firstTime = schedules[0] ? formatScheduleTime(schedules[0].time_of_day) : '8:00';
     speakAsDosey(
       reminderMessage({
-        medicine: { name: name || 'your medicine', strength, dose_amount: doseAmount, instructions },
+        medicine: { name: name || 'your medicine', strength, dose_amount: doseAmount, form, instructions },
         time: firstTime,
         tone: profile.tone,
         language: profile.language,
         duckName: profile.duck_name,
+        userName: profile.display_name,
       }),
       profile.language,
     );

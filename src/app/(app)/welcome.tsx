@@ -32,8 +32,11 @@ export default function Welcome() {
 
   function hearIt() {
     const time = new Date().toLocaleTimeString([], { hour: 'numeric', minute: '2-digit' });
-    const sample = { name: 'Vitamin D', strength: null, dose_amount: '1', instructions: ['with_food'] };
-    speakAsDosey(reminderMessage({ medicine: sample, time, tone, language, duckName: name }), language);
+    const sample = { name: 'Vitamin D', strength: null, dose_amount: '1', form: 'tablet' as const, instructions: ['with_food'] };
+    speakAsDosey(
+      reminderMessage({ medicine: sample, time, tone, language, duckName: name, userName: profile?.display_name }),
+      language,
+    );
   }
 
   async function saveChoices() {
