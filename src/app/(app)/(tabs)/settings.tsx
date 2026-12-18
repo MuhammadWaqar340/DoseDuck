@@ -50,6 +50,8 @@ export default function Settings() {
   const { profile, updateProfile, medicines } = useData();
   const [editedName, setDuckName] = useState<string | null>(null);
   const duckName = editedName ?? profile?.duck_name ?? 'Dosey';
+  const [editedUserName, setUserName] = useState<string | null>(null);
+  const userName = editedUserName ?? profile?.display_name ?? '';
   const [notificationsOn, setNotificationsOn] = useState<boolean | null>(null);
   const [scheduledCount, setScheduledCount] = useState(0);
   const themePreference = useThemePreference();
@@ -136,12 +138,26 @@ export default function Settings() {
 
       <Card style={{ flexDirection: 'row', alignItems: 'center', gap: spacing.md }}>
         <Dosey mood="happy" size={72} animate={false} />
-        <View style={{ flex: 1 }}>
+        <View style={{ flex: 1, gap: spacing.md }}>
           <Field
             label="Duck name"
             value={duckName}
             onChangeText={setDuckName}
             onEndEditing={() => duckName.trim() && duckName !== profile?.duck_name && save({ duck_name: duckName.trim() })}
+            maxLength={40}
+          />
+          <Field
+            label="Your name"
+            hint={`What ${profile?.duck_name ?? 'Dosey'} calls you in reminders`}
+            placeholder="What should Dosey call you?"
+            value={userName}
+            onChangeText={setUserName}
+            onEndEditing={() => {
+              const next = userName.trim() || null;
+              if (next !== (profile?.display_name ?? null)) save({ display_name: next });
+            }}
+            autoCapitalize="words"
+            autoComplete="given-name"
             maxLength={40}
           />
         </View>

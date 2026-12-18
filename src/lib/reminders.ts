@@ -99,6 +99,9 @@ function buildContent(
       tone: profile.tone,
       language: profile.language,
       duckName: profile.duck_name,
+      userName: profile.display_name,
+      // Only snoozes carry the dose time: the dose is still waiting.
+      stage: data.scheduledFor ? 'late' : 'due',
     }),
     data,
     categoryIdentifier: CATEGORY_ID,
