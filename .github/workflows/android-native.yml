@@ -1,0 +1,39 @@
+# Compiles the app's own Android native code (modules/) on pull requests that touch it,
+# so Kotlin mistakes show up here instead of failing an EAS build.
+name: Android native compile
+
+on:
+  pull_request:
+    paths:
+      - 'modules/**'
+      - 'app.json'
+      - 'package.json'
+      - 'package-lock.json'
+      - '.github/workflows/android-native.yml'
+
+concurrency:
+  group: android-native-${{ github.ref }}
+  cancel-in-progress: true
+
+jobs:
+  compile:
+    runs-on: ubuntu-latest
+    timeout-minutes: 45
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-node@v4
+        with:
+          node-version: 22
+          cache: npm
+      - uses: actions/setup-java@v4
+        with:
+          distribution: temurin
+          java-version: 17
+      # ubuntu-latest already ships the Android SDK (ANDROID_HOME).
+      - run: npm ci
+      - run: npx expo prebuild --platform android --no-install
+      - name: Compile local modules
+        working-directory: android
+        env:
+          GRADLE_OPTS: -Dorg.gradle.jvmargs="-Xmx4g -XX:MaxMetaspaceSize=1g"
+        run: ./gradlew :dosey-alarm:compileReleaseKotlin :app:processReleaseMainManifest --no-daemon --stacktrace

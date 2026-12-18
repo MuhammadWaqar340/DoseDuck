@@ -1,0 +1,13 @@
+# Publishes the current JavaScript as an over-the-air update to the "preview" channel.
+# Phones with a preview build download it the next time the app opens, so no new APK is needed.
+# Run it from expo.dev (Workflows) or with: npx eas-cli@latest workflow:run preview-update.yml
+# Changes to native code (modules/, app.json plugins, new native packages) still need a new build.
+name: Preview update
+
+jobs:
+  update:
+    name: Publish to preview
+    type: update
+    params:
+      channel: preview
+      platform: android

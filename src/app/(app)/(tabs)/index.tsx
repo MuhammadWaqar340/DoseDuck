@@ -2,6 +2,7 @@ import { router } from 'expo-router';
 import { useEffect, useMemo, useState } from 'react';
 import { Alert, Pressable, RefreshControl, StyleSheet, View } from 'react-native';
 
+import { AlarmSetupCard } from '@/components/alarm-setup';
 import { Dosey } from '@/components/dosey';
 import { Screen } from '@/components/screen';
 import { AppText, Button, Card } from '@/components/ui';
@@ -99,6 +100,8 @@ export default function Today() {
           ) : null}
         </View>
       </View>
+
+      {medicines.length > 0 ? <AlarmSetupCard compact /> : null}
 
       {error ? (
         <Card>

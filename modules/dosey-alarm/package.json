@@ -1,0 +1,6 @@
+{
+  "name": "dosey-alarm",
+  "version": "1.0.0",
+  "private": true,
+  "description": "Full-screen Dosey alarm for Android: exact alarms, a full-screen intent over the lock screen and a spoken reminder that works with the app closed."
+}

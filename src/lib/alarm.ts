@@ -1,0 +1,226 @@
+import { requireOptionalNativeModule } from 'expo';
+import { Platform } from 'react-native';
+
+import type { DoseLog, DuckLanguage, MedicineWithSchedules, Profile } from '@/lib/database.types';
+import { FORMS, LANGUAGES, medicineLabel, reminderMessage, reminderTitle } from '@/lib/dosey';
+import { formatTime, parseTime } from '@/lib/schedule';
+import { hasOwnVoice, voiceFile } from '@/lib/voice';
+
+/**
+ * The full-screen Dosey alarm (Android). A local native module in
+ * modules/dosey-alarm rings with the app closed: exact alarms, a full-screen
+ * screen over the lock screen and Dosey's voice. Answers given there are
+ * queued on the phone and sent to Supabase by `takePendingActions`.
+ *
+ * It is null on iOS, on web and in Expo Go, where expo-notifications is used instead.
+ */
+
+type Permissions = {
+  notifications: boolean;
+  exactAlarms: boolean;
+  fullScreen: boolean;
+  batteryUnrestricted: boolean;
+};
+
+type DoseyAlarmNative = {
+  setAlarms(entriesJson: string, settingsJson: string, handledKeys: string[]): Promise<number>;
+  scheduleOnce(entryJson: string): Promise<void>;
+  cancelAll(): Promise<void>;
+  getScheduledCount(): Promise<number>;
+  getPendingActions(): Promise<string>;
+  clearPendingActions(ids: string[]): Promise<void>;
+  dismiss(entryId: string, scheduledFor: number): Promise<void>;
+  getPermissions(): Promise<Permissions>;
+  openExactAlarmSettings(): Promise<void>;
+  openFullScreenSettings(): Promise<void>;
+  openBatterySettings(): Promise<void>;
+  openNotificationSettings(): Promise<void>;
+};
+
+const native =
+  Platform.OS === 'android' ? requireOptionalNativeModule<DoseyAlarmNative>('DoseyAlarm') : null;
+
+export const DoseyAlarm = native;
+export const hasDoseyAlarm = native != null;
+export type AlarmPermissions = Permissions;
+
+type AlarmEntry = {
+  id: string;
+  medicineId: string;
+  scheduleId: string | null;
+  hour: number;
+  minute: number;
+  weekdays: number[];
+  startDate: string | null;
+  endDate: string | null;
+  title: string;
+  message: string;
+  fallbackMessage: string;
+  speechLanguage: string;
+  rtl: boolean;
+  label: string;
+  dose: string;
+  color: string;
+  voiceUri: string | null;
+  silent: boolean;
+  test: boolean;
+  onceAt: number | null;
+  scheduledFor: number | null;
+};
+
+const LABELS: Record<DuckLanguage, Record<string, string>> = {
+  en: { taken: 'Taken', snooze: 'Snooze', skip: 'Skip', repeat: 'Repeat', skipWhy: 'Why are you skipping?', back: 'Back', more: '+%d more waiting' },
+  ur: { taken: 'لے لی', snooze: 'اسنوز', skip: 'چھوڑ دیں', repeat: 'دوبارہ سنیں', skipWhy: 'کیوں چھوڑ رہے ہیں؟', back: 'واپس', more: '+%d اور باقی' },
+  hi: { taken: 'ले ली', snooze: 'स्नूज़', skip: 'छोड़ें', repeat: 'फिर सुनें', skipWhy: 'क्यों छोड़ रहे हैं?', back: 'वापस', more: '+%d और बाकी' },
+  ar: { taken: 'تناولتها', snooze: 'غفوة', skip: 'تخطي', repeat: 'إعادة', skipWhy: 'لماذا تتخطى؟', back: 'رجوع', more: '+%d بانتظارك' },
+  es: { taken: 'Tomada', snooze: 'Posponer', skip: 'Omitir', repeat: 'Repetir', skipWhy: '¿Por qué la omites?', back: 'Atrás', more: '+%d más esperando' },
+};
+
+/** Skip reasons are saved in English so history reads the same in every language. */
+const SKIP_REASONS = ['Felt sick', 'Ran out', 'Doctor said stop', 'Other'];
+
+function buildEntry(
+  medicine: MedicineWithSchedules,
+  profile: Profile,
+  hour: number,
+  minute: number,
+  extra: Partial<AlarmEntry> & Pick<AlarmEntry, 'id' | 'scheduleId'>,
+): AlarmEntry {
+  const time = formatTime(hour, minute);
+  const lang = LANGUAGES.find((l) => l.value === profile.language) ?? LANGUAGES[0];
+  const form = FORMS.find((f) => f.value === medicine.form);
+  const ownVoice = profile.voice_mode === 'own_first' && hasOwnVoice(medicine.id);
+  return {
+    medicineId: medicine.id,
+    hour,
+    minute,
+    weekdays: [],
+    startDate: medicine.start_date,
+    endDate: medicine.end_date,
+    title: reminderTitle(profile.duck_name, profile.language),
+    message: reminderMessage({ medicine, time, tone: profile.tone, language: profile.language, duckName: profile.duck_name }),
+    fallbackMessage: reminderMessage({ medicine, time, tone: profile.tone, language: 'en', duckName: profile.duck_name }),
+    speechLanguage: lang.speech,
+    rtl: lang.rtl,
+    label: `${form?.emoji ?? '💊'} ${medicineLabel(medicine)}`,
+    dose: `${medicine.dose_amount} ${form?.label.toLowerCase() ?? ''}`.trim(),
+    color: medicine.color,
+    voiceUri: ownVoice ? voiceFile(medicine.id).uri : null,
+    silent: profile.voice_mode === 'silent',
+    test: false,
+    onceAt: null,
+    scheduledFor: null,
+    ...extra,
+  };
+}
+
+function settingsJson(profile: Profile): string {
+  return JSON.stringify({
+    snoozeMinutes: profile.snooze_minutes,
+    labels: LABELS[profile.language] ?? LABELS.en,
+    skipReasons: SKIP_REASONS,
+  });
+}
+
+/** Arm one alarm per reminder time. Doses already logged today will not ring. */
+export async function setNativeAlarms(
+  medicines: MedicineWithSchedules[],
+  profile: Profile,
+  logs: DoseLog[] = [],
+): Promise<number> {
+  if (!native) return 0;
+  const entries: AlarmEntry[] = [];
+  for (const medicine of medicines) {
+    if (!medicine.active) continue;
+    for (const schedule of medicine.schedules) {
+      const { hour, minute } = parseTime(schedule.time_of_day);
+      entries.push(
+        buildEntry(medicine, profile, hour, minute, {
+          id: `${medicine.id}:${schedule.id}`,
+          scheduleId: schedule.id,
+          weekdays: schedule.weekdays,
+        }),
+      );
+    }
+  }
+  const handled = logs.map((l) => `${l.medicine_id}@${new Date(l.scheduled_for).getTime()}`);
+  return native.setAlarms(JSON.stringify(entries), settingsJson(profile), handled);
+}
+
+/** Ring again later for the dose at `scheduledFor`. */
+export async function snoozeNative(
+  medicine: MedicineWithSchedules,
+  profile: Profile,
+  scheduleId: string | null,
+  scheduledFor: Date,
+): Promise<void> {
+  if (!native) return;
+  const entry = buildEntry(medicine, profile, scheduledFor.getHours(), scheduledFor.getMinutes(), {
+    id: `snooze:${medicine.id}:${scheduledFor.getTime()}`,
+    scheduleId,
+    onceAt: Date.now() + profile.snooze_minutes * 60_000,
+    scheduledFor: scheduledFor.getTime(),
+  });
+  await native.scheduleOnce(JSON.stringify(entry));
+}
+
+/** The Settings test: the real alarm, in `seconds`, that records nothing. */
+export async function testNativeAlarm(
+  medicine: MedicineWithSchedules | undefined,
+  profile: Profile,
+  seconds = 10,
+): Promise<void> {
+  if (!native) return;
+  const now = new Date();
+  const base: MedicineWithSchedules =
+    medicine ??
+    ({
+      id: 'test',
+      name: profile.language === 'en' ? 'your medicine' : '💊',
+      strength: null,
+      dose_amount: '1',
+      form: 'tablet',
+      instructions: [],
+      color: '#F6C445',
+      start_date: '2000-01-01',
+      end_date: null,
+      schedules: [],
+    } as unknown as MedicineWithSchedules);
+  const entry = buildEntry(base, profile, now.getHours(), now.getMinutes(), {
+    id: `test:${now.getTime()}`,
+    scheduleId: null,
+    test: true,
+    onceAt: now.getTime() + seconds * 1000,
+    scheduledFor: now.getTime(),
+  });
+  await native.scheduleOnce(JSON.stringify(entry));
+}
+
+export type PendingAction = {
+  id: string;
+  medicineId: string;
+  scheduleId: string | null;
+  scheduledFor: string;
+  status: 'taken' | 'skipped';
+  skipReason: string | null;
+};
+
+/**
+ * Hand over answers given on the lock screen. `save` is called for each, and
+ * only the ones it saved are removed, so nothing is lost when offline.
+ */
+export async function takePendingActions(save: (a: PendingAction) => Promise<void>): Promise<number> {
+  if (!native) return 0;
+  const actions = JSON.parse(await native.getPendingActions()) as PendingAction[];
+  const done: string[] = [];
+  for (const action of actions) {
+    try {
+      await save(action);
+      done.push(action.id);
+    } catch (e) {
+      console.warn('Could not save an answer from the alarm', e);
+    }
+  }
+  if (done.length) await native.clearPendingActions(done);
+  return done.length;
+}
