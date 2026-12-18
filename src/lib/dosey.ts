@@ -129,6 +129,8 @@ export function reminderMessage({ medicine, time, tone, language }: ReminderInpu
   const med = medicineLabel(medicine);
   const how = instructionText(medicine, language);
   const howEn = how ? ` ${how}` : '';
+  // "your" is left out when the name already starts with it ("your medicine"), so it never reads "your your".
+  const yourMed = /^your\s/i.test(med) ? med : `your ${med}`;
 
   switch (language) {
     case 'ur':
@@ -144,9 +146,9 @@ export function reminderMessage({ medicine, time, tone, language }: ReminderInpu
         case 'calm':
           return `It's ${time}. Time for ${med}${howEn}.`;
         case 'strict':
-          return `${time}. Take your ${med} now${howEn}. No excuses!`;
+          return `${time}. Take ${yourMed} now${howEn}. No excuses!`;
         default:
-          return `Quack! It's ${time}, time for your ${med}${howEn}.`;
+          return `Quack! It's ${time}, time for ${yourMed}${howEn}.`;
       }
   }
 }

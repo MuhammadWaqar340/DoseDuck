@@ -198,7 +198,7 @@ export async function testNativeAlarm(
     medicine ??
     ({
       id: 'test',
-      name: profile.language === 'en' ? 'your medicine' : '💊',
+      name: profile.language === 'en' ? 'test medicine' : '💊',
       strength: null,
       dose_amount: '1',
       form: 'tablet',
@@ -211,6 +211,8 @@ export async function testNativeAlarm(
   const entry = buildEntry(base, profile, now.getHours(), now.getMinutes(), {
     id: `test:${now.getTime()}`,
     scheduleId: null,
+    // With no medicine saved yet, the title says plainly that this is the test.
+    ...(medicine ? {} : { label: profile.language === 'en' ? 'Test reminder' : '💊' }),
     test: true,
     onceAt: now.getTime() + seconds * 1000,
     scheduledFor: now.getTime(),
