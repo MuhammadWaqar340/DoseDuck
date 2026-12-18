@@ -7,6 +7,7 @@ import { Dosey } from '@/components/dosey';
 import { Screen } from '@/components/screen';
 import { AppText, Button, ErrorText, Field } from '@/components/ui';
 import { supabase } from '@/lib/supabase';
+import { spacing } from '@/theme';
 
 export default function SignUp() {
   const [name, setName] = useState('');
@@ -38,13 +39,15 @@ export default function SignUp() {
   if (sentTo) {
     return (
       <Screen edges={['bottom']}>
-        <View style={{ alignItems: 'center', gap: 12, marginTop: 24 }}>
-          <Dosey mood="proud" />
-          <AppText variant="heading">Check your email</AppText>
-          <AppText muted style={{ textAlign: 'center' }}>
+        <View style={{ alignItems: 'center', gap: spacing.md, marginTop: spacing.xl }}>
+          <Dosey mood="proud" size={140} />
+          <AppText variant="title" center accessibilityRole="header">
+            Check your email
+          </AppText>
+          <AppText muted center>
             We sent a confirmation link to {sentTo}. Open it on this phone to finish signing up.
           </AppText>
-          <Button title="Back to sign in" variant="secondary" onPress={() => router.back()} />
+          <Button title="Back to sign in" variant="secondary" onPress={() => router.back()} style={{ alignSelf: 'stretch' }} />
         </View>
       </Screen>
     );
@@ -52,8 +55,12 @@ export default function SignUp() {
 
   return (
     <Screen edges={['bottom']}>
-      <AppText variant="title">Create your account</AppText>
-      <AppText muted>Your duck keeps your medicines safe and backed up.</AppText>
+      <View style={{ gap: spacing.xs }}>
+        <AppText variant="title" accessibilityRole="header">
+          Create your account
+        </AppText>
+        <AppText muted>Your duck keeps your medicines safe and backed up.</AppText>
+      </View>
       <Field label="Your name (optional)" value={name} onChangeText={setName} placeholder="Ayesha" />
       <Field
         label="Email"
@@ -74,8 +81,8 @@ export default function SignUp() {
         hint="At least 8 characters"
       />
       <ErrorText message={error} />
-      <Button title="Create account" onPress={onSubmit} loading={loading} />
-      <AppText variant="small" muted style={{ textAlign: 'center' }}>
+      <Button title="Create account" size="lg" onPress={onSubmit} loading={loading} />
+      <AppText variant="caption" muted center>
         DoseDuck reminds and records. It does not give medical advice.
       </AppText>
     </Screen>

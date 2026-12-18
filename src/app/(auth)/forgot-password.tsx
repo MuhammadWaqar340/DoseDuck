@@ -2,7 +2,7 @@ import * as Linking from 'expo-linking';
 import { useState } from 'react';
 
 import { Screen } from '@/components/screen';
-import { AppText, Button, ErrorText, Field } from '@/components/ui';
+import { AppText, Banner, Button, ErrorText, Field } from '@/components/ui';
 import { supabase } from '@/lib/supabase';
 
 export default function ForgotPassword() {
@@ -25,11 +25,13 @@ export default function ForgotPassword() {
 
   return (
     <Screen edges={['bottom']}>
-      <AppText variant="title">Reset password</AppText>
+      <AppText variant="title" accessibilityRole="header">
+        Reset password
+      </AppText>
       {sent ? (
-        <AppText muted>
+        <Banner tone="success" icon="mail" title="Check your email">
           If an account exists for {email.trim()}, a reset link is on its way. Open it on this phone.
-        </AppText>
+        </Banner>
       ) : (
         <>
           <AppText muted>We&apos;ll email you a link to choose a new password.</AppText>
@@ -42,7 +44,7 @@ export default function ForgotPassword() {
             autoComplete="email"
           />
           <ErrorText message={error} />
-          <Button title="Send reset link" onPress={onSubmit} loading={loading} />
+          <Button title="Send reset link" icon="mail" size="lg" onPress={onSubmit} loading={loading} />
         </>
       )}
     </Screen>

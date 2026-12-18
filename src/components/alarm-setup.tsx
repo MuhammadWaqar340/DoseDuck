@@ -1,33 +1,44 @@
 import { useCallback, useEffect, useState } from 'react';
 import { AppState, View } from 'react-native';
 
-import { AppText, Button, Card } from '@/components/ui';
+import { AppText, Button, Card, Icon, type IconName } from '@/components/ui';
 import { DoseyAlarm, type AlarmPermissions } from '@/lib/alarm';
 import { useData } from '@/providers/data-provider';
+import { radius, spacing, useTheme } from '@/theme';
 
 type Key = keyof AlarmPermissions;
 
-const STEPS: { key: Key; title: string; why: string; open: () => Promise<void> | undefined }[] = [
+const STEPS: {
+  key: Key;
+  title: string;
+  why: string;
+  icon: IconName;
+  open: () => Promise<void> | undefined;
+}[] = [
   {
     key: 'notifications',
+    icon: 'bell',
     title: 'Notifications',
     why: 'Needed for any reminder.',
     open: () => DoseyAlarm?.openNotificationSettings(),
   },
   {
     key: 'exactAlarms',
+    icon: 'alarm',
     title: 'Alarms & reminders',
     why: 'So Dosey rings on the minute, not a few minutes late.',
     open: () => DoseyAlarm?.openExactAlarmSettings(),
   },
   {
     key: 'fullScreen',
+    icon: 'fullScreen',
     title: 'Full-screen alerts',
     why: 'So Dosey can appear over the lock screen.',
     open: () => DoseyAlarm?.openFullScreenSettings(),
   },
   {
     key: 'batteryUnrestricted',
+    icon: 'battery',
     title: 'No battery limits',
     why: 'Find DoseDuck and choose "Don\u2019t optimise" so the phone never silences Dosey.',
     open: () => DoseyAlarm?.openBatterySettings(),
@@ -71,35 +82,61 @@ export function AlarmSetupCard({ compact = false }: { compact?: boolean }) {
   if (!perms) return null;
   if (compact && missing.length === 0) return null;
 
+  const allOn = missing.length === 0;
+
   return (
     <Card>
-      <AppText variant="heading">
-        {missing.length === 0 ? `${duck} can wake your screen ✅` : `Let ${duck} wake your screen`}
-      </AppText>
-      {missing.length > 0 ? (
-        <AppText variant="small" muted>
+      <View style={{ flexDirection: 'row', alignItems: 'center', gap: spacing.md }}>
+        <Tile icon={allOn ? 'check' : 'bellRing'} ok={allOn} />
+        <AppText variant="headline" style={{ flex: 1 }}>
+          {allOn ? `${duck} can wake your screen` : `Let ${duck} wake your screen`}
+        </AppText>
+      </View>
+      {!allOn ? (
+        <AppText variant="caption" muted>
           At dose time {duck} appears over the lock screen and says the reminder out loud, even when
           the app is closed. Turn these on so it never misses:
         </AppText>
       ) : null}
-      {STEPS.filter((s) => !compact || !perms[s.key]).map((step) => (
-        <View key={step.key} style={{ flexDirection: 'row', alignItems: 'center', gap: 10 }}>
-          <AppText style={{ fontSize: 20 }}>{perms[step.key] ? '✅' : '⚠️'}</AppText>
-          <View style={{ flex: 1 }}>
-            <AppText style={{ fontWeight: '600' }}>{step.title}</AppText>
-            {!perms[step.key] ? (
-              <AppText variant="small" muted>
-                {step.why}
+      {STEPS.filter((s) => !compact || !perms[s.key]).map((step) => {
+        const on = perms[step.key];
+        return (
+          <View key={step.key} style={{ flexDirection: 'row', alignItems: 'center', gap: spacing.md }}>
+            <Tile icon={on ? 'check' : step.icon} ok={on} />
+            <View style={{ flex: 1, gap: 2 }}>
+              <AppText variant="bodyStrong">{step.title}</AppText>
+              <AppText variant="caption" muted>
+                {on ? 'On' : step.why}
               </AppText>
+            </View>
+            {!on ? (
+              <Button
+                title="Turn on"
+                size="sm"
+                onPress={() => step.open()}
+                accessibilityLabel={`Turn on ${step.title}`}
+              />
             ) : null}
           </View>
-          {!perms[step.key] ? (
-            <View style={{ width: 110 }}>
-              <Button title="Turn on" variant="secondary" onPress={() => step.open()} />
-            </View>
-          ) : null}
-        </View>
-      ))}
+        );
+      })}
     </Card>
+  );
+}
+
+function Tile({ icon, ok }: { icon: IconName; ok: boolean }) {
+  const { colors } = useTheme();
+  return (
+    <View
+      style={{
+        width: 40,
+        height: 40,
+        borderRadius: radius.md,
+        alignItems: 'center',
+        justifyContent: 'center',
+        backgroundColor: ok ? colors.successSoft : colors.warningSoft,
+      }}>
+      <Icon name={icon} size={22} color={ok ? colors.success : colors.warning} />
+    </View>
   );
 }

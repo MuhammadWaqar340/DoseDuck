@@ -4,7 +4,21 @@ import { Alert, Linking, Platform, View } from 'react-native';
 
 import { AlarmSetupCard } from '@/components/alarm-setup';
 import { Screen } from '@/components/screen';
-import { AppText, Button, Card, Chip, Field, Section } from '@/components/ui';
+import { Dosey } from '@/components/dosey';
+import {
+  AppText,
+  Banner,
+  Button,
+  Card,
+  Chip,
+  ChipRow,
+  ChoiceRow,
+  Divider,
+  Field,
+  ListRow,
+  Section,
+  type IconName,
+} from '@/components/ui';
 import { DoseyAlarm, hasDoseyAlarm, testNativeAlarm } from '@/lib/alarm';
 import type { VoiceMode } from '@/lib/database.types';
 import { LANGUAGES, TONES } from '@/lib/dosey';
@@ -18,12 +32,15 @@ import {
 import { supabase } from '@/lib/supabase';
 import { useData } from '@/providers/data-provider';
 import { useAuth } from '@/providers/auth-provider';
+import { spacing } from '@/theme';
 
-const VOICE_MODES: { value: VoiceMode; label: string; description: string }[] = [
-  { value: 'dosey', label: 'Dosey speaks', description: 'Dosey reads each reminder aloud' },
-  { value: 'own_first', label: 'My recordings first', description: 'Plays your recording when a medicine has one' },
-  { value: 'silent', label: 'Quiet', description: 'Silent notifications, no voice' },
+const VOICE_MODES: { value: VoiceMode; label: string; description: string; icon: IconName }[] = [
+  { value: 'dosey', label: 'Dosey speaks', description: 'Dosey reads each reminder aloud', icon: 'voice' },
+  { value: 'own_first', label: 'My recordings first', description: 'Plays your recording when a medicine has one', icon: 'mic' },
+  { value: 'silent', label: 'Quiet', description: 'Silent notifications, no voice', icon: 'bell' },
 ];
+
+const TONE_ICONS: Record<string, IconName> = { cheerful: 'tone', calm: 'bedtime', strict: 'verified' };
 
 const TRIAL_DAYS = 14;
 
@@ -67,7 +84,7 @@ export default function Settings() {
     }
     await Notifications.scheduleNotificationAsync({
       content: {
-        title: `${profile?.duck_name ?? 'Dosey'} test 🦆`,
+        title: `${profile?.duck_name ?? 'Dosey'} test`,
         body: first
           ? `Quack! This is how a reminder for ${first.name} will look.`
           : 'Quack! This is how reminders will look.',
@@ -95,71 +112,49 @@ export default function Settings() {
     ? new Date(new Date(profile.trial_started_at).getTime() + TRIAL_DAYS * 86400_000)
     : null;
 
+  async function signOut() {
+    await Notifications.cancelAllScheduledNotificationsAsync();
+    await DoseyAlarm?.cancelAll();
+    await supabase.auth.signOut();
+  }
+
   return (
     <Screen>
-      <AppText variant="title">Settings</AppText>
+      <AppText variant="title" accessibilityRole="header">
+        Settings
+      </AppText>
 
-      <Card>
-        <AppText variant="heading">Reminders</AppText>
-        {notificationsOn === false ? (
-          <>
-            <AppText>
-              Notifications are off, so Dosey can&apos;t remind you. Turn them on to get your reminders.
-            </AppText>
-            <Button title="Turn on notifications" onPress={enableNotifications} />
-          </>
-        ) : (
-          <AppText muted>
-            {scheduledCount} reminder{scheduledCount === 1 ? '' : 's'} scheduled on this phone.
-          </AppText>
-        )}
-        {Platform.OS === 'android' ? (
-          <AppText variant="small" muted>
-            On Xiaomi, Oppo, Vivo and some Samsung phones, allow DoseDuck to auto-start and turn off
-            battery optimisation so reminders are never delayed.
-          </AppText>
-        ) : null}
-        <View style={{ flexDirection: 'row', gap: 8 }}>
-          <View style={{ flex: 1 }}>
-            <Button title="Send a test" variant="secondary" onPress={testReminder} />
-          </View>
-          {Platform.OS === 'android' ? (
-            <View style={{ flex: 1 }}>
-              <Button title="Phone settings" variant="secondary" onPress={() => Linking.openSettings()} />
-            </View>
-          ) : null}
+      <Card style={{ flexDirection: 'row', alignItems: 'center', gap: spacing.md }}>
+        <Dosey mood="happy" size={72} animate={false} />
+        <View style={{ flex: 1 }}>
+          <Field
+            label="Duck name"
+            value={duckName}
+            onChangeText={setDuckName}
+            onEndEditing={() => duckName.trim() && duckName !== profile?.duck_name && save({ duck_name: duckName.trim() })}
+            maxLength={40}
+          />
         </View>
       </Card>
 
-      <AlarmSetupCard />
-
-      <Section title="Your duck">
-        <Field
-          label="Duck name"
-          value={duckName}
-          onChangeText={setDuckName}
-          onEndEditing={() => duckName.trim() && duckName !== profile?.duck_name && save({ duck_name: duckName.trim() })}
-          maxLength={40}
-        />
-      </Section>
-
       <Section title="Language">
-        <AppText variant="small" muted>
-          The language Dosey speaks and writes reminders in. It can differ from your phone&apos;s
-          language.
+        <AppText variant="caption" muted>
+          The language Dosey speaks and writes reminders in. It can differ from your phone&apos;s language.
         </AppText>
-        <View style={{ flexDirection: 'row', flexWrap: 'wrap', gap: 8 }}>
+        <ChipRow>
           {LANGUAGES.map((l) => (
             <Chip key={l.value} label={l.label} selected={profile?.language === l.value} onPress={() => save({ language: l.value })} />
           ))}
-        </View>
+        </ChipRow>
       </Section>
 
       <Section title="Tone">
         {TONES.map((t) => (
-          <Chip
+          <ChoiceRow
             key={t.value}
-            label={`${t.label}: ${t.description}`}
+            icon={TONE_ICONS[t.value]}
+            title={t.label}
+            description={t.description}
             selected={profile?.tone === t.value}
             onPress={() => save({ tone: t.value })}
           />
@@ -168,9 +163,11 @@ export default function Settings() {
 
       <Section title="Voice">
         {VOICE_MODES.map((v) => (
-          <Chip
+          <ChoiceRow
             key={v.value}
-            label={`${v.label}: ${v.description}`}
+            icon={v.icon}
+            title={v.label}
+            description={v.description}
             selected={profile?.voice_mode === v.value}
             onPress={() => save({ voice_mode: v.value })}
           />
@@ -178,33 +175,61 @@ export default function Settings() {
       </Section>
 
       <Section title="Snooze length">
-        <View style={{ flexDirection: 'row', gap: 8 }}>
+        <ChipRow>
           {[5, 10, 15, 30].map((m) => (
             <Chip key={m} label={`${m} min`} selected={profile?.snooze_minutes === m} onPress={() => save({ snooze_minutes: m })} />
           ))}
-        </View>
+        </ChipRow>
       </Section>
 
-      <Card>
-        <AppText variant="heading">DoseDuck</AppText>
-        {profile?.purchased_at ? (
-          <AppText>Thank you! You own DoseDuck for life.</AppText>
-        ) : (
-          <AppText muted>
-            Free trial{trialEnds ? ` until ${trialEnds.toLocaleDateString()}` : ''}. One payment unlocks
-            DoseDuck forever. No subscription.
+      <Section title="Reminders">
+        {notificationsOn === false ? (
+          <Banner
+            tone="warning"
+            title="Notifications are off"
+            action={<Button title="Turn on notifications" size="sm" onPress={enableNotifications} />}>
+            Dosey can&apos;t remind you until they are on.
+          </Banner>
+        ) : null}
+        <Card style={{ paddingVertical: spacing.xs, gap: 0 }}>
+          <ListRow
+            icon="bellRing"
+            title="Send a test"
+            detail={`Dosey rings in 10 seconds. ${scheduledCount} reminder${scheduledCount === 1 ? '' : 's'} on this phone.`}
+            onPress={testReminder}
+          />
+          {Platform.OS === 'android' ? (
+            <>
+              <Divider />
+              <ListRow icon="settings" title="Phone settings" detail="Notifications, battery and auto-start" onPress={() => Linking.openSettings()} />
+            </>
+          ) : null}
+        </Card>
+        {Platform.OS === 'android' ? (
+          <AppText variant="caption" muted>
+            On Xiaomi, Oppo, Vivo and some Samsung phones, allow DoseDuck to auto-start and turn off battery
+            optimisation so reminders are never delayed.
           </AppText>
-        )}
-      </Card>
+        ) : null}
+      </Section>
 
-      <Card>
-        <AppText muted>Signed in as {session?.user.email}</AppText>
-        <Button title="Sign out" variant="secondary" onPress={async () => {
-            await Notifications.cancelAllScheduledNotificationsAsync();
-            await DoseyAlarm?.cancelAll();
-            await supabase.auth.signOut();
-          }} />
-      </Card>
+      <AlarmSetupCard />
+
+      <Section title="DoseDuck">
+        <Banner tone={profile?.purchased_at ? 'success' : 'accent'} icon="star">
+          {profile?.purchased_at
+            ? 'Thank you! You own DoseDuck for life.'
+            : `Free trial${trialEnds ? ` until ${trialEnds.toLocaleDateString([], { day: 'numeric', month: 'long' })}` : ''}. One payment unlocks DoseDuck forever. No subscription.`}
+        </Banner>
+      </Section>
+
+      <Section title="Account">
+        <Card style={{ paddingVertical: spacing.xs, gap: 0 }}>
+          <ListRow icon="account" title={session?.user.email ?? 'Signed in'} detail="Signed in" />
+          <Divider />
+          <ListRow icon="signOut" title="Sign out" destructive onPress={signOut} right={null} />
+        </Card>
+      </Section>
     </Screen>
   );
 }

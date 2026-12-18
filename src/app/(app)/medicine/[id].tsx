@@ -1,16 +1,30 @@
 import DateTimePicker, { DateTimePickerAndroid } from '@react-native-community/datetimepicker';
 import { router, Stack, useLocalSearchParams } from 'expo-router';
 import { useEffect, useMemo, useState } from 'react';
-import { Alert, Platform, Pressable, View } from 'react-native';
+import { Alert, Platform, Pressable, Switch, View } from 'react-native';
 
 import { Screen } from '@/components/screen';
-import { AppText, Button, Card, Chip, ErrorText, Field, Section } from '@/components/ui';
+import { Dosey } from '@/components/dosey';
+import {
+  AppText,
+  Banner,
+  Button,
+  Card,
+  Chip,
+  ChipRow,
+  DayToggle,
+  ErrorText,
+  Field,
+  Icon,
+  IconButton,
+  ListRow,
+  Section,
+} from '@/components/ui';
 import { VoiceRecorder } from '@/components/voice-recorder';
 import { deleteMedicine, saveMedicine, type ScheduleDraft } from '@/lib/api';
 import type { MedicineForm } from '@/lib/database.types';
 import { FORMS, INSTRUCTION_OPTIONS, reminderMessage } from '@/lib/dosey';
 import { formatScheduleTime, parseTime, toTimeString, WEEKDAYS } from '@/lib/schedule';
-import { useTheme } from '@/lib/use-theme';
 import {
   deleteOwnVoice,
   hasOwnVoice,
@@ -21,11 +35,10 @@ import {
   stopVoice,
 } from '@/lib/voice';
 import { useData } from '@/providers/data-provider';
-
-const COLORS = ['#F6C445', '#F28C28', '#E76F8A', '#8C6FE7', '#5DB7DE', '#4CC27F'];
+import { medicineColors, radius, spacing, useTheme } from '@/theme';
 
 export default function MedicineEditor() {
-  const theme = useTheme();
+  const { colors } = useTheme();
   const { id } = useLocalSearchParams<{ id: string }>();
   const isNew = id === 'new';
   const { medicines, profile, refresh } = useData();
@@ -37,7 +50,7 @@ export default function MedicineEditor() {
   const [doseAmount, setDoseAmount] = useState(existing?.dose_amount ?? '1');
   const [instructions, setInstructions] = useState<string[]>(existing?.instructions ?? []);
   const [pillCount, setPillCount] = useState(existing?.pill_count?.toString() ?? '');
-  const [color, setColor] = useState(existing?.color ?? COLORS[0]);
+  const [color, setColor] = useState(existing?.color ?? medicineColors[0]);
   const [active, setActive] = useState(existing?.active ?? true);
   const [schedules, setSchedules] = useState<ScheduleDraft[]>(
     existing?.schedules.map((s) => ({ time_of_day: s.time_of_day, weekdays: s.weekdays })) ?? [
@@ -171,12 +184,22 @@ export default function MedicineEditor() {
     ]);
   }
 
+  // Keep a colour picked before the palette changed selectable.
+  const swatches: readonly string[] = (medicineColors as readonly string[]).includes(color) ? medicineColors : [color, ...medicineColors];
+
   return (
-    <Screen edges={['bottom']}>
-      <Stack.Screen options={{ title: isNew ? 'Add medicine' : 'Edit medicine' }} />
+    <Screen
+      edges={['bottom']}
+      footer={
+        <>
+          <ErrorText message={error} />
+          <Button title={isNew ? 'Save medicine' : 'Save changes'} size="lg" onPress={onSave} loading={saving} />
+        </>
+      }>
+      <Stack.Screen options={{ title: isNew ? 'New medicine' : 'Edit medicine' }} />
 
       <Field label="Medicine name" value={name} onChangeText={setName} placeholder="Metformin" autoFocus={isNew} />
-      <View style={{ flexDirection: 'row', gap: 12 }}>
+      <View style={{ flexDirection: 'row', gap: spacing.md }}>
         <View style={{ flex: 1 }}>
           <Field label="Strength" value={strength} onChangeText={setStrength} placeholder="500 mg" />
         </View>
@@ -186,24 +209,75 @@ export default function MedicineEditor() {
       </View>
 
       <Section title="Form">
-        <View style={{ flexDirection: 'row', flexWrap: 'wrap', gap: 8 }}>
+        <ChipRow>
           {FORMS.map((f) => (
-            <Chip key={f.value} label={`${f.emoji} ${f.label}`} selected={form === f.value} onPress={() => setForm(f.value)} />
+            <Chip key={f.value} label={f.label} icon={f.icon} selected={form === f.value} onPress={() => setForm(f.value)} />
           ))}
+        </ChipRow>
+      </Section>
+
+      <Section title="Colour">
+        <View style={{ flexDirection: 'row', flexWrap: 'wrap', gap: spacing.md }}>
+          {swatches.map((c, i) => {
+            const on = color === c;
+            return (
+              <Pressable
+                key={c}
+                accessibilityRole="radio"
+                accessibilityLabel={`Colour ${i + 1}`}
+                accessibilityState={{ selected: on }}
+                onPress={() => setColor(c)}
+                hitSlop={4}
+                style={{
+                  width: 40,
+                  height: 40,
+                  borderRadius: radius.full,
+                  backgroundColor: c,
+                  alignItems: 'center',
+                  justifyContent: 'center',
+                  borderWidth: on ? 3 : 0,
+                  borderColor: colors.text,
+                }}>
+                {on ? <Icon name="check" size={20} color="#FFFFFF" /> : null}
+              </Pressable>
+            );
+          })}
+        </View>
+        <View
+          style={{
+            flexDirection: 'row',
+            alignItems: 'center',
+            gap: spacing.md,
+            backgroundColor: colors.surfaceAlt,
+            borderRadius: radius.md,
+            padding: spacing.sm,
+            paddingRight: spacing.md,
+          }}>
+          <Dosey mood="happy" size={56} pill={color} animate={false} />
+          <AppText variant="caption" muted style={{ flex: 1 }}>
+            Dosey&apos;s pill wing takes this colour, so you can tell medicines apart at a glance.
+          </AppText>
         </View>
       </Section>
 
       <Section title="Reminder times">
         {schedules.map((s, index) => (
-          <Card key={index}>
-            <View style={{ flexDirection: 'row', alignItems: 'center', justifyContent: 'space-between' }}>
-              <Pressable onPress={() => pickTime(index)} accessibilityRole="button">
-                <AppText variant="title">⏰ {formatScheduleTime(s.time_of_day)}</AppText>
+          <Card key={index} style={{ padding: spacing.md }}>
+            <View style={{ flexDirection: 'row', alignItems: 'center', gap: spacing.sm }}>
+              <Pressable
+                onPress={() => pickTime(index)}
+                accessibilityRole="button"
+                accessibilityLabel={`Reminder at ${formatScheduleTime(s.time_of_day)}. Change time.`}
+                style={({ pressed }) => ({ flex: 1, flexDirection: 'row', alignItems: 'center', gap: spacing.sm, opacity: pressed ? 0.6 : 1 })}>
+                <Icon name="time" size={24} color={colors.primary} />
+                <AppText variant="title">{formatScheduleTime(s.time_of_day)}</AppText>
+                <Icon name="edit" size={18} color={colors.textMuted} />
               </Pressable>
               {schedules.length > 1 ? (
-                <Button
-                  title="Remove"
-                  variant="ghost"
+                <IconButton
+                  icon="delete"
+                  label="Remove this time"
+                  variant="danger"
                   onPress={() => setSchedules(schedules.filter((_, i) => i !== index))}
                 />
               ) : null}
@@ -225,10 +299,11 @@ export default function MedicineEditor() {
               {WEEKDAYS.map((d) => {
                 const on = s.weekdays.length === 0 || s.weekdays.includes(d.value);
                 return (
-                  <Pressable
+                  <DayToggle
                     key={d.value}
+                    label={d.short}
                     accessibilityLabel={d.label}
-                    accessibilityState={{ selected: on }}
+                    selected={on}
                     onPress={() => {
                       const current = s.weekdays.length === 0 ? WEEKDAYS.map((w) => w.value as number) : s.weekdays;
                       let next = toggle(current, d.value as number);
@@ -236,37 +311,26 @@ export default function MedicineEditor() {
                       if (next.length === 7) next = [];
                       setSchedules(schedules.map((x, i) => (i === index ? { ...x, weekdays: next } : x)));
                     }}
-                    style={{
-                      width: 36,
-                      height: 36,
-                      borderRadius: 18,
-                      alignItems: 'center',
-                      justifyContent: 'center',
-                      backgroundColor: on ? theme.primary : theme.muted,
-                    }}>
-                    <AppText style={{ fontWeight: '700', color: on ? theme.primaryText : theme.textSecondary }}>
-                      {d.short}
-                    </AppText>
-                  </Pressable>
+                  />
                 );
               })}
             </View>
           </Card>
         ))}
-        <Button title="Add another time" icon="➕" variant="secondary" onPress={addTime} />
+        <Button title="Add another time" icon="add" variant="secondary" size="sm" onPress={addTime} style={{ alignSelf: 'flex-start' }} />
       </Section>
 
       <Section title="Instructions">
-        <View style={{ flexDirection: 'row', flexWrap: 'wrap', gap: 8 }}>
+        <ChipRow>
           {INSTRUCTION_OPTIONS.map((o) => (
             <Chip
               key={o.value}
-              label={o.label}
+              label={o.label.charAt(0).toUpperCase() + o.label.slice(1)}
               selected={instructions.includes(o.value)}
               onPress={() => setInstructions(toggle(instructions, o.value))}
             />
           ))}
-        </View>
+        </ChipRow>
       </Section>
 
       <Field
@@ -278,30 +342,10 @@ export default function MedicineEditor() {
         hint="Dosey warns you when about a week is left."
       />
 
-      <Section title="Colour">
-        <View style={{ flexDirection: 'row', gap: 10 }}>
-          {COLORS.map((c) => (
-            <Pressable
-              key={c}
-              accessibilityLabel={`Colour ${c}`}
-              onPress={() => setColor(c)}
-              style={{
-                width: 36,
-                height: 36,
-                borderRadius: 18,
-                backgroundColor: c,
-                borderWidth: color === c ? 3 : 0,
-                borderColor: theme.text,
-              }}
-            />
-          ))}
-        </View>
-      </Section>
-
       <Section title="Your own voice">
-        <AppText muted variant="small">
-          Record a personal message, like &quot;Ammi, time for your sugar tablet&quot;. It stays on this
-          phone and plays when this reminder opens. Turn on &quot;My recordings first&quot; in Settings.
+        <AppText variant="caption" muted>
+          Record a personal message, like &quot;Ammi, time for your sugar tablet&quot;. It stays on this phone
+          and plays when this reminder opens. Turn on &quot;My recordings first&quot; in Settings.
         </AppText>
         <VoiceRecorder
           hasRecording={Boolean(pendingVoice) || voiceSaved}
@@ -316,21 +360,35 @@ export default function MedicineEditor() {
             setVoiceSaved(false);
           }}
         />
+        <Button title="Hear the reminder" icon="speaker" variant="secondary" onPress={preview} />
       </Section>
 
-      <Button title="Hear the reminder" icon="🔊" variant="secondary" onPress={preview} />
-
       {!isNew ? (
-        <Chip
-          label={active ? '⏸ Pause reminders for this medicine' : '▶️ Resume reminders'}
-          selected={!active}
-          onPress={() => setActive(!active)}
-        />
+        <Section title="This medicine">
+          {!active ? (
+            <Banner tone="info" icon="pause">
+              Reminders are paused. Dosey won&apos;t ring for this medicine until you turn them back on.
+            </Banner>
+          ) : null}
+          <Card style={{ paddingVertical: spacing.xs, gap: 0 }}>
+            <ListRow
+              icon="pause"
+              title="Reminders on"
+              detail={active ? 'Dosey rings at the times above' : 'Paused'}
+              right={
+                <Switch
+                  value={active}
+                  onValueChange={setActive}
+                  accessibilityLabel="Reminders for this medicine"
+                  trackColor={{ true: colors.primary, false: colors.borderStrong }}
+                  thumbColor="#FFFFFF"
+                />
+              }
+            />
+          </Card>
+          <Button title="Delete medicine" icon="delete" variant="danger" onPress={onDelete} />
+        </Section>
       ) : null}
-
-      <ErrorText message={error} />
-      <Button title={isNew ? 'Save medicine' : 'Save changes'} onPress={onSave} loading={saving} big />
-      {!isNew ? <Button title="Delete medicine" variant="ghost" onPress={onDelete} /> : null}
     </Screen>
   );
 }

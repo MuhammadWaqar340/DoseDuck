@@ -1,4 +1,4 @@
-import { Link } from 'expo-router';
+import { router } from 'expo-router';
 import { useState } from 'react';
 import { View } from 'react-native';
 
@@ -6,10 +6,9 @@ import { Dosey } from '@/components/dosey';
 import { Screen } from '@/components/screen';
 import { AppText, Button, ErrorText, Field } from '@/components/ui';
 import { supabase } from '@/lib/supabase';
-import { useTheme } from '@/lib/use-theme';
+import { spacing } from '@/theme';
 
 export default function SignIn() {
-  const theme = useTheme();
   const [email, setEmail] = useState('');
   const [password, setPassword] = useState('');
   const [loading, setLoading] = useState(false);
@@ -39,10 +38,12 @@ export default function SignIn() {
 
   return (
     <Screen edges={['top', 'bottom']}>
-      <View style={{ alignItems: 'center', gap: 8, marginTop: 24 }}>
-        <Dosey mood="happy" size={150} />
-        <AppText variant="title">DoseDuck</AppText>
-        <AppText muted style={{ textAlign: 'center' }}>
+      <View style={{ alignItems: 'center', gap: spacing.sm, marginTop: spacing.xl, marginBottom: spacing.sm }}>
+        <Dosey mood="happy" size={140} />
+        <AppText variant="display" center accessibilityRole="header">
+          DoseDuck
+        </AppText>
+        <AppText variant="subtitle" muted center>
           Your medicine buddy that never forgets, so you don&apos;t have to.
         </AppText>
       </View>
@@ -67,13 +68,14 @@ export default function SignIn() {
         onSubmitEditing={onSubmit}
       />
       <ErrorText message={error} />
-      <Button title="Sign in" onPress={onSubmit} loading={loading} />
-      <Link href="/forgot-password" style={{ color: theme.textSecondary, textAlign: 'center', padding: 8 }}>
-        Forgot your password?
-      </Link>
-      <Link href="/sign-up" style={{ color: theme.text, textAlign: 'center', padding: 8, fontWeight: '700' }}>
-        New here? Create an account
-      </Link>
+      <Button title="Sign in" size="lg" onPress={onSubmit} loading={loading} />
+      <Button title="Forgot your password?" variant="ghost" onPress={() => router.push('/forgot-password')} />
+      <View style={{ alignItems: 'center', gap: spacing.xs, marginTop: spacing.sm }}>
+        <AppText variant="caption" muted>
+          New here?
+        </AppText>
+        <Button title="Create an account" variant="secondary" onPress={() => router.push('/sign-up')} style={{ alignSelf: 'stretch' }} />
+      </View>
     </Screen>
   );
 }

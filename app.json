@@ -8,7 +8,7 @@
     "scheme": "doseduck",
     "userInterfaceStyle": "automatic",
     "ios": {
-      "icon": "./assets/expo.icon",
+      "icon": "./assets/images/icon.png",
       "bundleIdentifier": "com.doseduck.app",
       "infoPlist": {
         "NSMicrophoneUsageDescription": "DoseDuck uses the microphone so you can record your own voice reminders."
@@ -16,7 +16,7 @@
     },
     "android": {
       "adaptiveIcon": {
-        "backgroundColor": "#FFFBEF",
+        "backgroundColor": "#0E7482",
         "foregroundImage": "./assets/images/android-icon-foreground.png",
         "backgroundImage": "./assets/images/android-icon-background.png",
         "monochromeImage": "./assets/images/android-icon-monochrome.png"
@@ -40,9 +40,13 @@
       [
         "expo-splash-screen",
         {
-          "backgroundColor": "#FFFBEF",
+          "backgroundColor": "#0E7482",
           "image": "./assets/images/splash-icon.png",
-          "imageWidth": 120
+          "imageWidth": 200,
+          "dark": {
+            "backgroundColor": "#0A4A54",
+            "image": "./assets/images/splash-icon.png"
+          }
         }
       ],
       [
@@ -55,7 +59,51 @@
       [
         "expo-notifications",
         {
-          "color": "#F2A516"
+          "icon": "./assets/images/notification-icon.png",
+          "color": "#0E7482"
+        }
+      ],
+      [
+        "expo-font",
+        {
+          "ios": {
+            "fonts": [
+              "./assets/fonts/Nunito-Regular.ttf",
+              "./assets/fonts/Nunito-Medium.ttf",
+              "./assets/fonts/Nunito-SemiBold.ttf",
+              "./assets/fonts/Nunito-Bold.ttf",
+              "./assets/fonts/Nunito-ExtraBold.ttf"
+            ]
+          },
+          "android": {
+            "fonts": [
+              {
+                "fontFamily": "Nunito",
+                "fontDefinitions": [
+                  {
+                    "path": "./assets/fonts/Nunito-Regular.ttf",
+                    "weight": 400
+                  },
+                  {
+                    "path": "./assets/fonts/Nunito-Medium.ttf",
+                    "weight": 500
+                  },
+                  {
+                    "path": "./assets/fonts/Nunito-SemiBold.ttf",
+                    "weight": 600
+                  },
+                  {
+                    "path": "./assets/fonts/Nunito-Bold.ttf",
+                    "weight": 700
+                  },
+                  {
+                    "path": "./assets/fonts/Nunito-ExtraBold.ttf",
+                    "weight": 800
+                  }
+                ]
+              }
+            ]
+          }
         }
       ],
       "expo-dev-client"
@@ -77,6 +125,7 @@
       "url": "https://u.expo.dev/f1461710-b980-4ccd-8dd0-87014cda4d49",
       "checkAutomatically": "ON_LOAD",
       "fallbackToCacheTimeout": 0
-    }
+    },
+    "primaryColor": "#0E7482"
   }
 }

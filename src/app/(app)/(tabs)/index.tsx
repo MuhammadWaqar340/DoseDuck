@@ -1,25 +1,34 @@
 import { router } from 'expo-router';
 import { useEffect, useMemo, useState } from 'react';
-import { Alert, Pressable, RefreshControl, StyleSheet, View } from 'react-native';
+import { Alert, Pressable, RefreshControl, View } from 'react-native';
 
 import { AlarmSetupCard } from '@/components/alarm-setup';
 import { Dosey } from '@/components/dosey';
 import { Screen } from '@/components/screen';
-import { AppText, Button, Card } from '@/components/ui';
-import { Radius, Spacing } from '@/constants/theme';
+import {
+  AppText,
+  Banner,
+  Button,
+  Card,
+  Icon,
+  ProgressBar,
+  SectionHeader,
+  StatusPill,
+  type StatusTone,
+} from '@/components/ui';
 import { logDose, undoDose } from '@/lib/api';
-import { FORMS, medicineLabel, moodLine, type DuckMood } from '@/lib/dosey';
+import { doseDetail, medicineLabel, moodLine, type DuckMood } from '@/lib/dosey';
 import { buildDayDoses, needsRefill, type DoseState, type TodayDose } from '@/lib/schedule';
-import { useTheme } from '@/lib/use-theme';
 import { useData } from '@/providers/data-provider';
+import { radius, spacing, useTheme } from '@/theme';
 
-const STATE_LABEL: Record<DoseState, string> = {
-  taken: 'Taken',
-  skipped: 'Skipped',
-  missed: 'Missed',
-  due: 'Due now',
-  late: 'Late',
-  upcoming: 'Upcoming',
+const STATE: Record<DoseState, { tone: StatusTone; label: string }> = {
+  taken: { tone: 'taken', label: 'Taken' },
+  skipped: { tone: 'skipped', label: 'Skipped' },
+  missed: { tone: 'missed', label: 'Missed' },
+  due: { tone: 'due', label: 'Due now' },
+  late: { tone: 'late', label: 'Late' },
+  upcoming: { tone: 'upcoming', label: 'Upcoming' },
 };
 
 function pickMood(doses: TodayDose[], lowStock: boolean): DuckMood {
@@ -33,7 +42,7 @@ function pickMood(doses: TodayDose[], lowStock: boolean): DuckMood {
 }
 
 export default function Today() {
-  const theme = useTheme();
+  const { colors } = useTheme();
   const { profile, medicines, todayLogs, refresh, isLoading, error } = useData();
   const [now, setNow] = useState(() => new Date());
   const [busy, setBusy] = useState<string | null>(null);
@@ -81,22 +90,45 @@ export default function Today() {
   }
 
   const greeting = profile?.display_name ? `Hi ${profile.display_name}!` : 'Hi there!';
+  const today = now.toLocaleDateString([], { weekday: 'long', day: 'numeric', month: 'long' });
+  // The capsule wing shows the colour of the dose that needs attention.
+  const focus = doses.find((d) => d.state === 'late' || d.state === 'due') ?? doses.find((d) => d.state === 'upcoming');
 
   return (
-    <Screen refreshControl={<RefreshControl refreshing={isLoading} onRefresh={refresh} />}>
-      <View style={[styles.pond, { backgroundColor: theme.pond }]}>
-        <Dosey mood={mood} size={130} />
-        <View style={{ flex: 1, gap: 4 }}>
-          <AppText variant="heading" style={{ color: '#FFFFFF' }}>
-            {greeting}
-          </AppText>
-          <AppText style={{ color: '#FFFFFF' }}>
+    <Screen refreshControl={<RefreshControl refreshing={isLoading} onRefresh={refresh} colors={[colors.primary]} />}>
+      <View>
+        <AppText variant="overline" muted>
+          {today}
+        </AppText>
+        <AppText variant="title" accessibilityRole="header">
+          {greeting}
+        </AppText>
+      </View>
+
+      <View
+        style={{
+          backgroundColor: colors.pond,
+          borderRadius: radius.xl,
+          borderCurve: 'continuous',
+          padding: spacing.lg,
+          flexDirection: 'row',
+          alignItems: 'center',
+          gap: spacing.md,
+        }}>
+        <Dosey mood={mood} size={104} pill={focus?.medicine.color} />
+        <View style={{ flex: 1, gap: spacing.xs }}>
+          <AppText variant="subtitle" color="onPond">
             {moodLine(mood, profile?.tone ?? 'cheerful', duckName)}
           </AppText>
           {doses.length > 0 ? (
-            <AppText variant="small" style={{ color: '#EAF7FF' }}>
-              {takenCount} of {doses.length} doses taken today
-            </AppText>
+            <>
+              <AppText variant="caption" color="onPondMuted">
+                {takenCount} of {doses.length} doses taken today
+              </AppText>
+              <View style={{ marginTop: spacing.xs }}>
+                <ProgressBar value={takenCount / doses.length} track="rgba(255, 255, 255, 0.2)" fill={colors.accent} />
+              </View>
+            </>
           ) : null}
         </View>
       </View>
@@ -104,31 +136,50 @@ export default function Today() {
       {medicines.length > 0 ? <AlarmSetupCard compact /> : null}
 
       {error ? (
-        <Card>
-          <AppText style={{ color: theme.danger }}>Couldn&apos;t load your medicines: {error}</AppText>
-          <Button title="Try again" variant="secondary" onPress={refresh} />
-        </Card>
+        <Banner
+          tone="danger"
+          title="Couldn’t load your medicines"
+          action={<Button title="Try again" size="sm" variant="secondary" onPress={refresh} />}>
+          {error}
+        </Banner>
       ) : null}
 
       {lowStock.map((m) => (
-        <Card key={m.id} style={{ borderColor: theme.primary }}>
-          <AppText>
-            📦 {medicineLabel(m)} is running low ({m.pill_count} left). Time to refill.
-          </AppText>
-        </Card>
+        <Banner key={m.id} tone="accent" icon="refill">
+          {`${medicineLabel(m)} is running low: ${m.pill_count} left. Time to refill.`}
+        </Banner>
       ))}
 
-      <AppText variant="heading">Today</AppText>
-
       {!isLoading && medicines.length === 0 ? (
-        <Card style={{ alignItems: 'center' }}>
-          <AppText style={{ textAlign: 'center' }}>
-            {duckName} has nothing to look after yet. Add your first medicine and {duckName} will
-            remind you when it&apos;s time.
+        <Card style={{ alignItems: 'center', paddingVertical: spacing.xl }}>
+          <View
+            style={{
+              width: 64,
+              height: 64,
+              borderRadius: radius.full,
+              backgroundColor: colors.accentSoft,
+              alignItems: 'center',
+              justifyContent: 'center',
+            }}>
+            <Icon name="tablet" size={34} color={colors.onAccentSoft} />
+          </View>
+          <AppText variant="headline" center>
+            Add your first medicine
           </AppText>
-          <Button title="Add a medicine" icon="➕" onPress={() => router.push('/medicine/new')} />
+          <AppText muted center>
+            {duckName} will remind you when it&apos;s time, out loud.
+          </AppText>
+          <Button
+            title="Add a medicine"
+            icon="add"
+            size="lg"
+            style={{ alignSelf: 'stretch' }}
+            onPress={() => router.push('/medicine/new')}
+          />
         </Card>
       ) : null}
+
+      {medicines.length > 0 ? <SectionHeader title="Today" /> : null}
 
       {!isLoading && medicines.length > 0 && doses.length === 0 ? (
         <Card>
@@ -136,75 +187,84 @@ export default function Today() {
         </Card>
       ) : null}
 
-      {doses.map((dose) => {
-        const done = dose.state === 'taken' || dose.state === 'skipped';
-        const form = FORMS.find((f) => f.value === dose.medicine.form);
-        const stateColor =
-          dose.state === 'taken'
-            ? theme.success
-            : dose.state === 'missed' || dose.state === 'late'
-              ? theme.danger
-              : dose.state === 'due'
-                ? theme.primary
-                : theme.textSecondary;
-        return (
-          <Card key={dose.key} style={{ opacity: done ? 0.75 : 1 }}>
-            <Pressable
-              onPress={() => router.push(`/medicine/${dose.medicine.id}`)}
-              style={styles.row}>
-              <View style={[styles.time, { backgroundColor: theme.muted }]}>
-                <AppText style={{ fontWeight: '700' }}>
-                  {dose.scheduledFor.toLocaleTimeString([], { hour: 'numeric', minute: '2-digit' })}
-                </AppText>
-              </View>
-              <View style={{ flex: 1 }}>
-                <AppText style={{ fontWeight: '700' }}>
-                  {form?.emoji} {medicineLabel(dose.medicine)}
-                </AppText>
-                <AppText variant="small" muted>
-                  {dose.medicine.dose_amount} {form?.label.toLowerCase()}
-                </AppText>
-              </View>
-              <AppText variant="small" style={{ color: stateColor, fontWeight: '700' }}>
-                {STATE_LABEL[dose.state]}
-              </AppText>
-            </Pressable>
-            {done ? (
-              <Button title="Undo" variant="ghost" onPress={() => undo(dose)} loading={busy === dose.key} />
-            ) : (
-              <View style={styles.row}>
-                <View style={{ flex: 2 }}>
-                  <Button
-                    title="Taken"
-                    icon="✅"
-                    onPress={() => mark(dose, 'taken')}
-                    loading={busy === dose.key}
-                  />
-                </View>
-                <View style={{ flex: 1 }}>
-                  <Button title="Skip" variant="secondary" onPress={() => mark(dose, 'skipped')} />
-                </View>
-              </View>
-            )}
-          </Card>
-        );
-      })}
+      {doses.map((dose) => (
+        <DoseCard
+          key={dose.key}
+          dose={dose}
+          busy={busy === dose.key}
+          onTaken={() => mark(dose, 'taken')}
+          onSkip={() => mark(dose, 'skipped')}
+          onUndo={() => undo(dose)}
+        />
+      ))}
 
-      <AppText variant="small" muted style={{ textAlign: 'center' }}>
+      <AppText variant="caption" muted center style={{ marginTop: spacing.sm }}>
         DoseDuck reminds and records. Ask your doctor or pharmacist before changing any dose.
       </AppText>
     </Screen>
   );
 }
 
-const styles = StyleSheet.create({
-  pond: {
-    borderRadius: Radius.lg,
-    padding: Spacing.md,
-    flexDirection: 'row',
-    alignItems: 'center',
-    gap: Spacing.sm,
-  },
-  row: { flexDirection: 'row', alignItems: 'center', gap: Spacing.sm },
-  time: { paddingHorizontal: 10, paddingVertical: 6, borderRadius: Radius.sm },
-});
+function DoseCard({
+  dose,
+  busy,
+  onTaken,
+  onSkip,
+  onUndo,
+}: {
+  dose: TodayDose;
+  busy: boolean;
+  onTaken: () => void;
+  onSkip: () => void;
+  onUndo: () => void;
+}) {
+  const { colors } = useTheme();
+  const done = dose.state === 'taken' || dose.state === 'skipped';
+  const state = STATE[dose.state];
+  const time = dose.scheduledFor.toLocaleTimeString([], { hour: 'numeric', minute: '2-digit' });
+  return (
+    <Card style={{ padding: spacing.md, opacity: done ? 0.8 : 1 }}>
+      <Pressable
+        accessibilityRole="button"
+        accessibilityLabel={`${medicineLabel(dose.medicine)} at ${time}, ${state.label}. Open medicine.`}
+        onPress={() => router.push(`/medicine/${dose.medicine.id}`)}
+        style={({ pressed }) => ({ flexDirection: 'row', alignItems: 'center', gap: spacing.md, opacity: pressed ? 0.7 : 1 })}>
+        <View
+          style={{
+            minWidth: 64,
+            paddingHorizontal: spacing.sm,
+            paddingVertical: spacing.sm,
+            borderRadius: radius.md,
+            backgroundColor: colors.surfaceAlt,
+            alignItems: 'center',
+          }}>
+          <AppText variant="bodyStrong" style={{ fontWeight: '800' }}>
+            {time}
+          </AppText>
+        </View>
+        <View style={{ flex: 1, gap: 2 }}>
+          <View style={{ flexDirection: 'row', alignItems: 'center', gap: spacing.sm }}>
+            <View style={{ width: 10, height: 10, borderRadius: 5, backgroundColor: dose.medicine.color }} />
+            <AppText variant="subtitle" style={{ flexShrink: 1 }}>
+              {medicineLabel(dose.medicine)}
+            </AppText>
+          </View>
+          <AppText variant="caption" muted>
+            {doseDetail(dose.medicine)}
+          </AppText>
+        </View>
+        <StatusPill tone={state.tone} label={state.label} />
+      </Pressable>
+      {done ? (
+        <View style={{ flexDirection: 'row' }}>
+          <Button title="Undo" icon="undo" variant="ghost" size="sm" onPress={onUndo} loading={busy} />
+        </View>
+      ) : (
+        <View style={{ flexDirection: 'row', gap: spacing.sm }}>
+          <Button title="Taken" icon="check" onPress={onTaken} loading={busy} style={{ flex: 2 }} />
+          <Button title="Skip" variant="secondary" onPress={onSkip} disabled={busy} style={{ flex: 1 }} />
+        </View>
+      )}
+    </Card>
+  );
+}

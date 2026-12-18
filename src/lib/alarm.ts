@@ -69,11 +69,11 @@ type AlarmEntry = {
 };
 
 const LABELS: Record<DuckLanguage, Record<string, string>> = {
-  en: { taken: 'Taken', snooze: 'Snooze', skip: 'Skip', repeat: 'Repeat', skipWhy: 'Why are you skipping?', back: 'Back', more: '+%d more waiting' },
-  ur: { taken: 'لے لی', snooze: 'اسنوز', skip: 'چھوڑ دیں', repeat: 'دوبارہ سنیں', skipWhy: 'کیوں چھوڑ رہے ہیں؟', back: 'واپس', more: '+%d اور باقی' },
-  hi: { taken: 'ले ली', snooze: 'स्नूज़', skip: 'छोड़ें', repeat: 'फिर सुनें', skipWhy: 'क्यों छोड़ रहे हैं?', back: 'वापस', more: '+%d और बाकी' },
-  ar: { taken: 'تناولتها', snooze: 'غفوة', skip: 'تخطي', repeat: 'إعادة', skipWhy: 'لماذا تتخطى؟', back: 'رجوع', more: '+%d بانتظارك' },
-  es: { taken: 'Tomada', snooze: 'Posponer', skip: 'Omitir', repeat: 'Repetir', skipWhy: '¿Por qué la omites?', back: 'Atrás', more: '+%d más esperando' },
+  en: { due: 'Time for your medicine', taken: 'Taken', snooze: 'Snooze', skip: 'Skip', repeat: 'Say it again', skipWhy: 'Why are you skipping?', back: 'Back', more: '+%d more waiting' },
+  ur: { due: 'دوا کا وقت', taken: 'لے لی', snooze: 'اسنوز', skip: 'چھوڑ دیں', repeat: 'دوبارہ سنیں', skipWhy: 'کیوں چھوڑ رہے ہیں؟', back: 'واپس', more: '+%d اور باقی' },
+  hi: { due: 'दवा का समय', taken: 'ले ली', snooze: 'स्नूज़', skip: 'छोड़ें', repeat: 'फिर सुनें', skipWhy: 'क्यों छोड़ रहे हैं?', back: 'वापस', more: '+%d और बाकी' },
+  ar: { due: 'وقت دوائك', taken: 'تناولتها', snooze: 'غفوة', skip: 'تخطي', repeat: 'إعادة', skipWhy: 'لماذا تتخطى؟', back: 'رجوع', more: '+%d بانتظارك' },
+  es: { due: 'Hora de tu medicina', taken: 'Tomada', snooze: 'Posponer', skip: 'Omitir', repeat: 'Repetir', skipWhy: '¿Por qué la omites?', back: 'Atrás', more: '+%d más esperando' },
 };
 
 /** Skip reasons are saved in English so history reads the same in every language. */
@@ -102,7 +102,7 @@ function buildEntry(
     fallbackMessage: reminderMessage({ medicine, time, tone: profile.tone, language: 'en', duckName: profile.duck_name }),
     speechLanguage: lang.speech,
     rtl: lang.rtl,
-    label: `${form?.emoji ?? '💊'} ${medicineLabel(medicine)}`,
+    label: medicineLabel(medicine),
     dose: `${medicine.dose_amount} ${form?.label.toLowerCase() ?? ''}`.trim(),
     color: medicine.color,
     voiceUri: ownVoice ? voiceFile(medicine.id).uri : null,

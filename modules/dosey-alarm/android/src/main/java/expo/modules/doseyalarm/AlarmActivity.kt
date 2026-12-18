@@ -5,16 +5,20 @@ import android.content.Intent
 import android.graphics.Color
 import android.graphics.Typeface
 import android.graphics.drawable.GradientDrawable
+import android.graphics.drawable.StateListDrawable
 import android.os.Build
 import android.os.Bundle
+import android.text.format.DateFormat
 import android.util.TypedValue
 import android.view.Gravity
 import android.view.View
 import android.view.WindowManager
 import android.widget.Button
+import android.widget.FrameLayout
 import android.widget.LinearLayout
 import android.widget.ScrollView
 import android.widget.TextView
+import java.util.Date
 
 /**
  * Dosey over the lock screen: the duck, the medicine, and Taken / Snooze / Skip.
@@ -24,6 +28,7 @@ import android.widget.TextView
 class AlarmActivity : Activity() {
   private var alarm: ActiveAlarm? = null
   private lateinit var duck: DuckView
+  private lateinit var overline: TextView
   private lateinit var title: TextView
   private lateinit var message: TextView
   private lateinit var dose: TextView
@@ -96,27 +101,79 @@ class AlarmActivity : Activity() {
   private fun dp(v: Int): Int =
     TypedValue.applyDimension(TypedValue.COMPLEX_UNIT_DIP, v.toFloat(), resources.displayMetrics).toInt()
 
-  private fun text(size: Float, bold: Boolean = false): TextView = TextView(this).apply {
-    setTextColor(Color.WHITE)
-    setTextSize(TypedValue.COMPLEX_UNIT_SP, size)
-    gravity = Gravity.CENTER
-    if (bold) setTypeface(typeface, Typeface.BOLD)
-    setPadding(0, dp(6), 0, dp(6))
+  /** Nunito from the app's fonts when the build has it, else the system sans. */
+  private val nunito: Typeface? by lazy {
+    val id = resources.getIdentifier("xml_nunito", "font", packageName)
+    if (id != 0 && Build.VERSION.SDK_INT >= Build.VERSION_CODES.O) {
+      try { resources.getFont(id) } catch (e: Exception) { null }
+    } else {
+      null
+    }
   }
 
-  private fun button(label: String, primary: Boolean, onClick: () -> Unit): Button = Button(this).apply {
+  private fun face(weight: Int): Typeface {
+    val base = nunito ?: Typeface.SANS_SERIF
+    return if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.P) {
+      Typeface.create(base, weight, false)
+    } else {
+      Typeface.create(base, if (weight >= 700) Typeface.BOLD else Typeface.NORMAL)
+    }
+  }
+
+  private fun text(size: Float, weight: Int = 500, color: Int = Color.WHITE): TextView = TextView(this).apply {
+    setTextColor(color)
+    setTextSize(TypedValue.COMPLEX_UNIT_SP, size)
+    gravity = Gravity.CENTER
+    typeface = face(weight)
+    setPadding(0, dp(4), 0, dp(4))
+  }
+
+  private enum class Kind { HERO, GLASS, GHOST }
+
+  private fun button(label: String, kind: Kind, icon: Int = 0, onClick: () -> Unit): Button = Button(this).apply {
     text = label
     isAllCaps = false
-    setTextSize(TypedValue.COMPLEX_UNIT_SP, if (primary) 22f else 17f)
-    setTypeface(typeface, Typeface.BOLD)
-    setTextColor(if (primary) Color.parseColor("#3B2A00") else Color.WHITE)
-    background = GradientDrawable().apply {
-      cornerRadius = dp(22).toFloat()
-      setColor(if (primary) Color.parseColor("#F2A516") else Color.argb(60, 255, 255, 255))
+    setTextSize(TypedValue.COMPLEX_UNIT_SP, if (kind == Kind.HERO) 22f else 18f)
+    typeface = face(800)
+    val fg = if (kind == Kind.HERO) INK else Color.WHITE
+    setTextColor(fg)
+    background = when (kind) {
+      Kind.HERO -> pill(ACCENT, ACCENT_PRESSED)
+      Kind.GLASS -> pill(Color.argb(41, 255, 255, 255), Color.argb(66, 255, 255, 255))
+      Kind.GHOST -> null
     }
+    if (icon != 0) {
+      val d = getDrawable(icon)?.mutate()
+      d?.setTint(fg)
+      val size = dp(if (kind == Kind.HERO) 30 else 22)
+      d?.setBounds(0, 0, size, size)
+      setCompoundDrawablesRelative(d, null, null, null)
+      compoundDrawablePadding = dp(8)
+    }
+    gravity = Gravity.CENTER
+    setPadding(dp(20), 0, dp(20), 0)
     stateListAnimator = null
-    minHeight = dp(if (primary) 68 else 54)
+    minHeight = dp(
+      when (kind) {
+        Kind.HERO -> 76
+        Kind.GLASS -> 64
+        Kind.GHOST -> 52
+      },
+    )
+    minimumHeight = minHeight
     setOnClickListener { onClick() }
+  }
+
+  /** Rounded pill with a darker fill while pressed. */
+  private fun pill(color: Int, pressed: Int): StateListDrawable {
+    fun shape(c: Int) = GradientDrawable().apply {
+      cornerRadius = dp(999).toFloat()
+      setColor(c)
+    }
+    return StateListDrawable().apply {
+      addState(intArrayOf(android.R.attr.state_pressed), shape(pressed))
+      addState(intArrayOf(), shape(color))
+    }
   }
 
   private fun buildLayout() {
@@ -130,15 +187,40 @@ class AlarmActivity : Activity() {
       orientation = LinearLayout.VERTICAL
       gravity = Gravity.CENTER
     }
+    // Dosey on a soft halo, like the app's reminder screen.
+    val halo = FrameLayout(this).apply {
+      background = GradientDrawable().apply {
+        shape = GradientDrawable.OVAL
+        setColor(Color.argb(26, 255, 255, 255))
+      }
+    }
     duck = DuckView(this)
-    top.addView(duck, LinearLayout.LayoutParams(dp(220), dp(210)).apply { gravity = Gravity.CENTER_HORIZONTAL })
-    title = text(28f, bold = true)
-    message = text(20f)
-    dose = text(17f)
-    more = text(15f)
+    halo.addView(duck, FrameLayout.LayoutParams(dp(172), dp(172), Gravity.CENTER))
+    top.addView(halo, LinearLayout.LayoutParams(dp(216), dp(216)).apply {
+      gravity = Gravity.CENTER_HORIZONTAL
+      bottomMargin = dp(12)
+    })
+    overline = text(13f, 800, ACCENT).apply {
+      letterSpacing = 0.08f
+      isAllCaps = true
+    }
+    title = text(34f, 800)
+    dose = text(19f, 600, ON_POND_MUTED)
+    message = text(19f, 500).apply {
+      background = GradientDrawable().apply {
+        cornerRadius = dp(20).toFloat()
+        setColor(Color.argb(31, 255, 255, 255))
+      }
+      setPadding(dp(16), dp(12), dp(16), dp(12))
+      setLineSpacing(0f, 1.15f)
+    }
+    more = text(15f, 700, ON_POND_MUTED)
+    top.addView(overline)
     top.addView(title)
-    top.addView(message)
     top.addView(dose)
+    top.addView(message, LinearLayout.LayoutParams(LinearLayout.LayoutParams.MATCH_PARENT, LinearLayout.LayoutParams.WRAP_CONTENT).apply {
+      topMargin = dp(12)
+    })
     top.addView(more)
     val scroll = ScrollView(this).apply {
       isFillViewport = true
@@ -154,9 +236,12 @@ class AlarmActivity : Activity() {
     val a = alarm ?: return
     val e = a.entry
     window.decorView.layoutDirection = if (e.rtl) View.LAYOUT_DIRECTION_RTL else View.LAYOUT_DIRECTION_LTR
-    duck.bodyColor = try { Color.parseColor(e.color) } catch (ex: Exception) { Color.parseColor("#F6C445") }
+    duck.pillColor = try { Color.parseColor(e.color) } catch (ex: Exception) { Color.parseColor("#FF8A3D") }
+    val time = DateFormat.getTimeFormat(this).format(Date(a.scheduledFor))
+    overline.text = label("due", "Time for your medicine") + " \u00B7 " + time
     title.text = e.label
     message.text = e.message
+    message.visibility = if (e.message.isEmpty()) View.GONE else View.VISIBLE
     dose.text = e.dose
     dose.visibility = if (e.dose.isEmpty()) View.GONE else View.VISIBLE
     val waiting = AlarmService.instance?.waitingCount ?: 0
@@ -167,7 +252,7 @@ class AlarmActivity : Activity() {
 
   private fun label(key: String, fallback: String) = AlarmStore.text(this, key, fallback)
 
-  private fun spaced(v: View, top: Int = 8): View {
+  private fun spaced(v: View, top: Int = 12): View {
     v.layoutParams = LinearLayout.LayoutParams(LinearLayout.LayoutParams.MATCH_PARENT, LinearLayout.LayoutParams.WRAP_CONTENT).apply {
       topMargin = dp(top)
     }
@@ -176,22 +261,21 @@ class AlarmActivity : Activity() {
 
   private fun showMainActions() {
     actions.removeAllViews()
-    actions.addView(spaced(button("✅  " + label("taken", "Taken"), primary = true) { answer(AlarmActions.TAKEN) }, 0))
+    actions.addView(spaced(button(label("taken", "Taken"), Kind.HERO, R.drawable.dosey_ic_check) { answer(AlarmActions.TAKEN) }, 0))
     val row = LinearLayout(this).apply { orientation = LinearLayout.HORIZONTAL }
     val snoozeLabel = label("snooze", "Snooze") + " " + AlarmStore.snoozeMinutes(this) + " min"
-    row.addView(button("⏰  $snoozeLabel", primary = false) { answer(AlarmActions.SNOOZE) },
-      LinearLayout.LayoutParams(0, LinearLayout.LayoutParams.WRAP_CONTENT, 1f).apply { marginEnd = dp(8) })
-    row.addView(button(label("skip", "Skip"), primary = false) { showSkipReasons() },
+    row.addView(button(snoozeLabel, Kind.GLASS, R.drawable.dosey_ic_snooze) { answer(AlarmActions.SNOOZE) },
+      LinearLayout.LayoutParams(0, LinearLayout.LayoutParams.WRAP_CONTENT, 1f).apply { marginEnd = dp(12) })
+    row.addView(button(label("skip", "Skip"), Kind.GLASS, R.drawable.dosey_ic_skip) { showSkipReasons() },
       LinearLayout.LayoutParams(0, LinearLayout.LayoutParams.WRAP_CONTENT, 1f))
     actions.addView(spaced(row))
-    val repeat = button("🔊  " + label("repeat", "Repeat"), primary = false) { AlarmService.instance?.speak() }
-    repeat.background = null
+    val repeat = button(label("repeat", "Say it again"), Kind.GHOST, R.drawable.dosey_ic_speaker) { AlarmService.instance?.speak() }
     actions.addView(spaced(repeat, 4))
   }
 
   private fun showSkipReasons() {
     actions.removeAllViews()
-    actions.addView(text(17f).apply { text = label("skipWhy", "Why are you skipping?") })
+    actions.addView(text(19f, 800).apply { text = label("skipWhy", "Why are you skipping?") })
     val reasons = AlarmStore.settings(this).optJSONArray("skipReasons")
     val list = if (reasons != null && reasons.length() > 0) {
       (0 until reasons.length()).map { reasons.getString(it) }
@@ -199,10 +283,9 @@ class AlarmActivity : Activity() {
       listOf("Felt sick", "Ran out", "Doctor said stop", "Other")
     }
     list.forEach { reason ->
-      actions.addView(spaced(button(reason, primary = false) { answer(AlarmActions.SKIP, reason) }, 6))
+      actions.addView(spaced(button(reason, Kind.GLASS) { answer(AlarmActions.SKIP, reason) }, 10))
     }
-    val back = button(label("back", "Back"), primary = false) { showMainActions() }
-    back.background = null
+    val back = button(label("back", "Back"), Kind.GHOST, R.drawable.dosey_ic_back) { showMainActions() }
     actions.addView(spaced(back, 4))
   }
 
@@ -214,6 +297,11 @@ class AlarmActivity : Activity() {
   }
 
   companion object {
-    private val POND = Color.parseColor("#3A8DB5")
+    // Same values as src/theme/colors.ts.
+    private val POND = Color.parseColor("#0B5F6B")
+    private val ON_POND_MUTED = Color.parseColor("#CDEBEE")
+    private val ACCENT = Color.parseColor("#FFC93C")
+    private val ACCENT_PRESSED = Color.parseColor("#F5B312")
+    private val INK = Color.parseColor("#17252C")
   }
 }

@@ -1,0 +1,12 @@
+<?xml version="1.0" encoding="utf-8"?>
+<!-- Material Symbols "snooze" (Apache 2.0), the same icon the app uses. -->
+<vector xmlns:android="http://schemas.android.com/apk/res/android"
+    android:width="24dp"
+    android:height="24dp"
+    android:viewportWidth="24"
+    android:viewportHeight="24"
+    android:autoMirrored="false">
+  <path
+      android:fillColor="#FFFFFFFF"
+      android:pathData="M9.5 15.65H14.5V14.15H11.7L14.5 11V9.65H9.5V11.15H12.35L9.5 14.35ZM3 13Q3 11.12 3.71 9.49Q4.42 7.85 5.64 6.64Q6.85 5.43 8.49 4.71Q10.12 4 12 4Q13.88 4 15.51 4.71Q17.15 5.43 18.36 6.64Q19.58 7.85 20.29 9.49Q21 11.12 21 13Q21 14.88 20.29 16.51Q19.58 18.15 18.36 19.36Q17.15 20.57 15.51 21.29Q13.88 22 12 22Q10.12 22 8.49 21.29Q6.85 20.57 5.64 19.36Q4.42 18.15 3.71 16.51Q3 14.88 3 13ZM12 13Q12 13 12 13Q12 13 12 13Q12 13 12 13Q12 13 12 13Q12 13 12 13Q12 13 12 13Q12 13 12 13Q12 13 12 13ZM5.6 2.35 7 3.75 2.75 8 1.35 6.6ZM18.4 2.35 22.65 6.6 21.25 8 17 3.75ZM12 20Q14.93 20 16.96 17.96Q19 15.92 19 13Q19 10.07 16.96 8.04Q14.93 6 12 6Q9.08 6 7.04 8.04Q5 10.07 5 13Q5 15.92 7.04 17.96Q9.08 20 12 20Z" />
+</vector>

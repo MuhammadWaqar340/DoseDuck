@@ -1,25 +1,24 @@
 import * as Notifications from 'expo-notifications';
 import { router, useLocalSearchParams } from 'expo-router';
 import { useEffect, useState } from 'react';
-import { Alert, StyleSheet, View } from 'react-native';
+import { Alert, View } from 'react-native';
 import { SafeAreaView } from 'react-native-safe-area-context';
 
 import { Dosey } from '@/components/dosey';
-import { AppText, Button, Chip } from '@/components/ui';
-import { Spacing } from '@/constants/theme';
+import { AppText, Button } from '@/components/ui';
 import { logDose } from '@/lib/api';
-import { FORMS, medicineLabel, reminderMessage } from '@/lib/dosey';
+import { doseDetail, medicineLabel, reminderMessage } from '@/lib/dosey';
 import { snoozeReminder } from '@/lib/reminders';
 import { parseTime } from '@/lib/schedule';
-import { useTheme } from '@/lib/use-theme';
 import { hasOwnVoice, playOwnVoice, speakAsDosey, stopVoice } from '@/lib/voice';
 import { useData } from '@/providers/data-provider';
+import { radius, spacing, useTheme } from '@/theme';
 
 const SKIP_REASONS = ['Felt sick', 'Ran out', 'Doctor said stop', 'Other'];
 
 /** Full-screen reminder: big Dosey, the medicine, and Taken / Snooze / Skip. */
 export default function Reminder() {
-  const theme = useTheme();
+  const { colors } = useTheme();
   const params = useLocalSearchParams<{ medicineId: string; scheduleId?: string; scheduledFor: string }>();
   const { medicines, profile, refresh } = useData();
   const medicine = medicines.find((m) => m.id === params.medicineId);
@@ -93,53 +92,85 @@ export default function Reminder() {
 
   if (!medicine) {
     return (
-      <SafeAreaView style={styles.center}>
-        <AppText muted>This medicine is no longer in your list.</AppText>
-        <Button title="Close" onPress={close} />
+      <SafeAreaView
+        style={{ flex: 1, backgroundColor: colors.pond, alignItems: 'center', justifyContent: 'center', gap: spacing.lg, padding: spacing.xl }}>
+        <AppText color="onPond" center>
+          This medicine is no longer in your list.
+        </AppText>
+        <Button title="Close" variant="accent" onPress={close} />
       </SafeAreaView>
     );
   }
 
-  const form = FORMS.find((f) => f.value === medicine.form);
+  const time = scheduledFor.toLocaleTimeString([], { hour: 'numeric', minute: '2-digit' });
 
   return (
-    <SafeAreaView style={[styles.container, { backgroundColor: theme.pond }]}>
-      <View style={styles.center}>
-        <Dosey mood="reminding" size={220} color={medicine.color} />
-        <AppText variant="title" style={styles.white}>
-          {form?.emoji} {medicineLabel(medicine)}
+    <SafeAreaView style={{ flex: 1, backgroundColor: colors.pond, paddingHorizontal: spacing.xl }}>
+      <View style={{ flex: 1, alignItems: 'center', justifyContent: 'center', gap: spacing.md }}>
+        <View
+          style={{
+            width: 216,
+            height: 216,
+            borderRadius: radius.full,
+            backgroundColor: 'rgba(255,255,255,0.10)',
+            alignItems: 'center',
+            justifyContent: 'center',
+          }}>
+          <Dosey mood="reminding" size={172} pill={medicine.color} />
+        </View>
+        <AppText variant="overline" color="accent" center>
+          {`Time for your medicine · ${time}`}
         </AppText>
-        <AppText style={[styles.white, { fontSize: 20, lineHeight: 28 }]}>{message}</AppText>
-        <AppText style={styles.white}>
-          Dose: {medicine.dose_amount} {form?.label.toLowerCase()}
+        <AppText variant="display" color="onPond" center accessibilityRole="header">
+          {medicineLabel(medicine)}
         </AppText>
+        <AppText variant="subtitle" color="onPondMuted" center>
+          {doseDetail(medicine)}
+        </AppText>
+        {message ? (
+          <View
+            style={{
+              backgroundColor: 'rgba(255,255,255,0.12)',
+              borderRadius: radius.lg,
+              paddingHorizontal: spacing.lg,
+              paddingVertical: spacing.md,
+              marginTop: spacing.sm,
+            }}>
+            <AppText color="onPond" center style={{ fontSize: 19, lineHeight: 27 }}>
+              {message}
+            </AppText>
+          </View>
+        ) : null}
       </View>
 
       {askReason ? (
-        <View style={styles.actions}>
-          <AppText style={styles.white}>Why are you skipping?</AppText>
-          <View style={{ flexDirection: 'row', flexWrap: 'wrap', gap: 8, justifyContent: 'center' }}>
-            {SKIP_REASONS.map((r) => (
-              <Chip key={r} label={r} selected={false} onPress={() => act('skipped', r)} />
-            ))}
-          </View>
-          <Button title="Back" variant="ghost" onPress={() => setAskReason(false)} />
+        <View style={{ gap: spacing.md, paddingBottom: spacing.xl }}>
+          <AppText variant="headline" color="onPond" center>
+            Why are you skipping?
+          </AppText>
+          {SKIP_REASONS.map((r) => (
+            <Button key={r} title={r} variant="onPond" size="lg" onPress={() => act('skipped', r)} disabled={busy} />
+          ))}
+          <Button title="Back" icon="back" variant="ghostOnPond" onPress={() => setAskReason(false)} />
         </View>
       ) : (
-        <View style={styles.actions}>
-          <Button title="Taken" icon="✅" onPress={() => act('taken')} loading={busy} big />
-          <View style={{ flexDirection: 'row', gap: Spacing.sm }}>
-            <View style={{ flex: 1 }}>
-              <Button title={`Snooze ${profile?.snooze_minutes ?? 10} min`} icon="⏰" variant="secondary" onPress={snooze} />
-            </View>
-            <View style={{ flex: 1 }}>
-              <Button title="Skip" variant="secondary" onPress={() => setAskReason(true)} />
-            </View>
+        <View style={{ gap: spacing.md, paddingBottom: spacing.xl }}>
+          <Button title="Taken" icon="check" variant="accent" size="hero" onPress={() => act('taken')} loading={busy} />
+          <View style={{ flexDirection: 'row', gap: spacing.md }}>
+            <Button
+              title={`Snooze ${profile?.snooze_minutes ?? 10} min`}
+              icon="snooze"
+              variant="onPond"
+              size="lg"
+              onPress={snooze}
+              style={{ flex: 1 }}
+            />
+            <Button title="Skip" icon="skip" variant="onPond" size="lg" onPress={() => setAskReason(true)} style={{ flex: 1 }} />
           </View>
           <Button
-            title="Repeat"
-            icon="🔊"
-            variant="ghost"
+            title="Say it again"
+            icon="speaker"
+            variant="ghostOnPond"
             onPress={() => profile && speakAsDosey(message, profile.language)}
           />
         </View>
@@ -147,10 +178,3 @@ export default function Reminder() {
     </SafeAreaView>
   );
 }
-
-const styles = StyleSheet.create({
-  container: { flex: 1, padding: Spacing.lg },
-  center: { flex: 1, alignItems: 'center', justifyContent: 'center', gap: Spacing.md },
-  white: { color: '#FFFFFF', textAlign: 'center' },
-  actions: { gap: Spacing.sm, paddingBottom: Spacing.md },
-});
