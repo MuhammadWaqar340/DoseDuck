@@ -1,5 +1,5 @@
 import type { IconName } from '@/components/ui/icon';
-import type { DoseyTone, DuckLanguage, Medicine, MedicineForm } from '@/lib/database.types';
+import type { DoseyTone, DuckLanguage, Medicine, MedicineForm, VoiceMode } from '@/lib/database.types';
 
 /**
  * Dosey's words. Medicine names stay exactly as the user typed them; only the
@@ -19,6 +19,14 @@ export const TONES: { value: DoseyTone; label: string; description: string }[] =
   { value: 'cheerful', label: 'Cheerful', description: 'Warm, playful and encouraging' },
   { value: 'calm', label: 'Calm', description: 'Short and quiet, easy to follow' },
   { value: 'strict', label: 'Strict coach', description: 'Firm, for when soft nudges get ignored' },
+];
+
+export const TONE_ICONS: Record<DoseyTone, IconName> = { cheerful: 'tone', calm: 'bedtime', strict: 'verified' };
+
+export const VOICE_MODES: { value: VoiceMode; label: string; description: string; icon: IconName }[] = [
+  { value: 'dosey', label: 'Dosey speaks', description: 'Dosey reads each reminder aloud', icon: 'voice' },
+  { value: 'own_first', label: 'My recordings first', description: 'Plays your recording when a medicine has one', icon: 'mic' },
+  { value: 'silent', label: 'Quiet', description: 'Silent notifications, no voice', icon: 'bell' },
 ];
 
 export const FORMS: { value: MedicineForm; label: string; icon: IconName }[] = [
