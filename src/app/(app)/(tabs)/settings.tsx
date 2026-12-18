@@ -16,6 +16,7 @@ import {
   ChoiceRow,
   Divider,
   Field,
+  type IconName,
   ListRow,
   Section,
 } from '@/components/ui';
@@ -36,7 +37,13 @@ import {
 import { supabase } from '@/lib/supabase';
 import { useData } from '@/providers/data-provider';
 import { useAuth } from '@/providers/auth-provider';
-import { spacing } from '@/theme';
+import { setThemePreference, spacing, useThemePreference, type ThemePreference } from '@/theme';
+
+const APPEARANCE: { value: ThemePreference; title: string; description: string; icon: IconName }[] = [
+  { value: 'system', title: 'Automatic', description: 'Match your phone’s light or dark mode', icon: 'themeAuto' },
+  { value: 'light', title: 'Light', description: 'Always light, even when your phone is dark', icon: 'themeLight' },
+  { value: 'dark', title: 'Dark', description: 'Always dark, easier on the eyes at night', icon: 'themeDark' },
+];
 
 export default function Settings() {
   const { session } = useAuth();
@@ -45,6 +52,7 @@ export default function Settings() {
   const duckName = editedName ?? profile?.duck_name ?? 'Dosey';
   const [notificationsOn, setNotificationsOn] = useState<boolean | null>(null);
   const [scheduledCount, setScheduledCount] = useState(0);
+  const themePreference = useThemePreference();
 
   useEffect(() => {
     getNotificationPermission().then(setNotificationsOn);
@@ -182,6 +190,19 @@ export default function Settings() {
             <Chip key={m} label={`${m} min`} selected={profile?.snooze_minutes === m} onPress={() => save({ snooze_minutes: m })} />
           ))}
         </ChipRow>
+      </Section>
+
+      <Section title="Appearance">
+        {APPEARANCE.map((a) => (
+          <ChoiceRow
+            key={a.value}
+            icon={a.icon}
+            title={a.title}
+            description={a.description}
+            selected={themePreference === a.value}
+            onPress={() => setThemePreference(a.value)}
+          />
+        ))}
       </Section>
 
       <Section title="Reminders">
