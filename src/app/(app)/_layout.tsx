@@ -42,6 +42,7 @@ export default function AppLayout() {
         <Stack.Screen name="history" options={{ title: 'History' }} />
         <Stack.Screen name="pond" options={{ title: 'Dosey\u2019s pond' }} />
         <Stack.Screen name="welcome" options={{ headerShown: false, gestureEnabled: false }} />
+        <Stack.Screen name="unlock" options={{ headerShown: false, presentation: 'modal' }} />
         <Stack.Screen name="update-password" options={{ title: 'New password' }} />
       </Stack>
     </DataProvider>

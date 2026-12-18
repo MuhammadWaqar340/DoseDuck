@@ -5,6 +5,7 @@ import { Platform } from 'react-native';
 import { DoseyAlarm, hasDoseyAlarm, setNativeAlarms, snoozeNative } from '@/lib/alarm';
 import type { DoseLog, MedicineWithSchedules, Profile } from '@/lib/database.types';
 import { reminderMessage, reminderTitle } from '@/lib/dosey';
+import { hasFullAccess } from '@/lib/plan';
 import { formatTime, isMedicineActiveOn, parseTime, scheduleRunsOn } from '@/lib/schedule';
 
 export const CHANNEL_ID = 'dose-reminders';
@@ -112,7 +113,8 @@ function buildContent(
  * always match the data and keep working offline.
  *
  * On Android builds with the Dosey alarm module, the full-screen alarm rings
- * instead of an expo-notifications reminder (never both).
+ * instead of an expo-notifications reminder (never both). After the free trial,
+ * without the one-time unlock, ordinary notifications are used instead.
  */
 export async function syncReminders(
   medicines: MedicineWithSchedules[],
@@ -121,7 +123,10 @@ export async function syncReminders(
 ): Promise<number> {
   await configureNotifications();
   await Notifications.cancelAllScheduledNotificationsAsync();
-  if (hasDoseyAlarm) return setNativeAlarms(medicines, profile, todayLogs);
+  if (hasDoseyAlarm) {
+    if (hasFullAccess(profile)) return setNativeAlarms(medicines, profile, todayLogs);
+    await DoseyAlarm?.cancelAll(); // after the trial: ordinary notifications instead
+  }
   if (!(await getNotificationPermission())) return 0;
 
   const today = new Date();
@@ -194,7 +199,7 @@ export async function snoozeReminder(
   data: ReminderData,
   scheduledFor: Date,
 ): Promise<void> {
-  if (hasDoseyAlarm) return snoozeNative(medicine, profile, data.scheduleId, scheduledFor);
+  if (hasDoseyAlarm && hasFullAccess(profile)) return snoozeNative(medicine, profile, data.scheduleId, scheduledFor);
   await configureNotifications();
   await Notifications.scheduleNotificationAsync({
     content: buildContent(medicine, profile, { ...data, scheduledFor: scheduledFor.toISOString() }),

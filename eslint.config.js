@@ -6,6 +6,7 @@ module.exports = defineConfig([
   expoConfig,
   {
     // scripts/brand are one-off Node scripts run by hand (see their header comments).
-    ignores: ['dist/*', '.expo/*', 'android/*', 'ios/*', 'scripts/brand/*'],
+    // supabase/functions are Deno Edge Functions, checked by Supabase when deployed.
+    ignores: ['dist/*', '.expo/*', 'android/*', 'ios/*', 'scripts/brand/*', 'supabase/functions/**'],
   },
 ]);

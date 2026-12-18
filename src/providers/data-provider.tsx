@@ -20,6 +20,8 @@ import type {
 } from '@/lib/database.types';
 import { DoseyAlarm, hasDoseyAlarm, setNativeReporting, takePendingActions } from '@/lib/alarm';
 import { ensureDeviceKey, fetchFlock, reportOverdueDoses } from '@/lib/flock';
+import { hasFullAccess, isPurchased } from '@/lib/plan';
+import { recoverPurchase } from '@/lib/purchase';
 import { registerForFamilyAlerts, type PushStatus } from '@/lib/push';
 import { syncReminders } from '@/lib/reminders';
 import { endOfDay, startOfDay } from '@/lib/schedule';
@@ -60,7 +62,9 @@ function phoneTimeZone(): string | null {
  */
 async function prepareNativeReporting(profile: Profile, flock: FlockMember[]): Promise<void> {
   const isPatient = flock.some((m) => m.role === 'patient');
-  const hasCaregivers = flock.some((m) => m.role === 'patient' && m.accepted_at);
+  // Family alerts are part of the one-time unlock (caregivers never pay).
+  const hasCaregivers =
+    hasFullAccess(profile) && flock.some((m) => m.role === 'patient' && m.accepted_at);
   if (!hasDoseyAlarm || !isPatient) {
     setNativeReporting(null);
     return;
@@ -163,6 +167,16 @@ export function DataProvider({ children }: PropsWithChildren) {
     refresh();
   }, [refresh]);
 
+  // A purchase paid but never confirmed (app closed mid-way, or a pending payment that went
+  // through later): check once per app session and unlock if Google Play has it.
+  const needsRecovery = profile != null && !isPurchased(profile);
+  useEffect(() => {
+    if (!needsRecovery) return;
+    recoverPurchase().then((unlocked) => {
+      if (unlocked) refresh();
+    });
+  }, [needsRecovery, refresh]);
+
   // Refresh when the app comes back to the foreground (new day, logged doses).
   useEffect(() => {
     const sub = AppState.addEventListener('change', (state) => {
@@ -222,7 +236,7 @@ function afterRefresh(
       .catch((e) => console.warn('Could not save the time zone', e));
   }
   // Safety net for doses the alarm could not report (iOS, or alarms turned off).
-  if (flock.some((m) => m.role === 'patient' && m.accepted_at)) {
+  if (hasFullAccess(profile) && flock.some((m) => m.role === 'patient' && m.accepted_at)) {
     reportOverdueDoses(medicines, logs, profile.caregiver_alert_minutes).catch((e) =>
       console.warn('Could not report overdue doses', e),
     );

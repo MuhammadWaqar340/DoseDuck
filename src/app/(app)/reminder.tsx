@@ -9,6 +9,7 @@ import { AppText, Button } from '@/components/ui';
 import { logDose } from '@/lib/api';
 import { doseDetail, medicineLabel, reminderMessage } from '@/lib/dosey';
 import { snoozeReminder } from '@/lib/reminders';
+import { hasFullAccess } from '@/lib/plan';
 import { parseTime } from '@/lib/schedule';
 import { hasOwnVoice, playOwnVoice, speakAsDosey, stopVoice } from '@/lib/voice';
 import { useData } from '@/providers/data-provider';
@@ -40,6 +41,7 @@ export default function Reminder() {
   // Speak as soon as the screen opens: the user's own recording if they chose it, else Dosey.
   useEffect(() => {
     if (!medicine || !profile || profile.voice_mode === 'silent') return;
+    if (!hasFullAccess(profile)) return; // Dosey's voice is part of the one-time unlock
     if (profile.voice_mode === 'own_first' && hasOwnVoice(medicine.id)) {
       playOwnVoice(medicine.id);
     } else {

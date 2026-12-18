@@ -20,6 +20,7 @@ import { logDose, undoDose } from '@/lib/api';
 import { doseDetail, medicineLabel, moodLine, type DuckMood } from '@/lib/dosey';
 import { useStreak } from '@/lib/history';
 import { useWelcomeOnce } from '@/lib/onboarding';
+import { formatTrialEnd, hasFullAccess, isPurchased, trialDaysLeft } from '@/lib/plan';
 import { buildDayDoses, needsRefill, type DoseState, type TodayDose } from '@/lib/schedule';
 import { useData } from '@/providers/data-provider';
 import { radius, spacing, useTheme } from '@/theme';
@@ -147,6 +148,17 @@ export default function Today() {
           title="Couldn’t load your medicines"
           action={<Button title="Try again" size="sm" variant="secondary" onPress={refresh} />}>
           {error}
+        </Banner>
+      ) : null}
+
+      {profile && !isPurchased(profile) && trialDaysLeft(profile) <= 3 ? (
+        <Banner
+          tone={hasFullAccess(profile) ? 'accent' : 'warning'}
+          icon="star"
+          action={<Button title="See unlock" size="sm" variant="secondary" onPress={() => router.push('/unlock')} />}>
+          {hasFullAccess(profile)
+            ? `Your free trial ends on ${formatTrialEnd(profile)}. One payment keeps Dosey’s alarm, voice and family alerts.`
+            : 'Your free trial has ended. Reminders still come as normal notifications.'}
         </Banner>
       ) : null}
 
