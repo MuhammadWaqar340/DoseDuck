@@ -1,0 +1,181 @@
+// Database types for the DoseDuck schema in supabase/migrations.
+// Regenerate after schema changes with:
+//   npx supabase gen types typescript --project-id uzxycbflostjnrjqutqw > src/lib/database.types.ts
+
+export type Json = string | number | boolean | null | { [key: string]: Json | undefined } | Json[];
+
+export type DoseyTone = 'cheerful' | 'calm' | 'strict';
+export type VoiceMode = 'dosey' | 'own_first' | 'silent';
+export type MedicineForm =
+  | 'tablet'
+  | 'capsule'
+  | 'syrup'
+  | 'injection'
+  | 'inhaler'
+  | 'drops'
+  | 'cream'
+  | 'other';
+export type DoseStatus = 'taken' | 'skipped' | 'missed';
+export type DuckLanguage = 'en' | 'ur' | 'hi' | 'ar' | 'es';
+
+export type Database = {
+  public: {
+    Tables: {
+      profiles: {
+        Row: {
+          id: string;
+          display_name: string | null;
+          duck_name: string;
+          tone: DoseyTone;
+          language: DuckLanguage;
+          voice_mode: VoiceMode;
+          snooze_minutes: number;
+          trial_started_at: string;
+          purchased_at: string | null;
+          created_at: string;
+          updated_at: string;
+        };
+        Insert: {
+          id: string;
+          display_name?: string | null;
+          duck_name?: string;
+          tone?: DoseyTone;
+          language?: DuckLanguage;
+          voice_mode?: VoiceMode;
+          snooze_minutes?: number;
+        };
+        Update: {
+          display_name?: string | null;
+          duck_name?: string;
+          tone?: DoseyTone;
+          language?: DuckLanguage;
+          voice_mode?: VoiceMode;
+          snooze_minutes?: number;
+        };
+        Relationships: [];
+      };
+      medicines: {
+        Row: {
+          id: string;
+          user_id: string;
+          name: string;
+          strength: string | null;
+          form: MedicineForm;
+          dose_amount: string;
+          instructions: string[];
+          notes: string | null;
+          pill_count: number | null;
+          refill_threshold: number;
+          color: string;
+          start_date: string;
+          end_date: string | null;
+          active: boolean;
+          created_at: string;
+          updated_at: string;
+        };
+        Insert: {
+          id?: string;
+          user_id?: string;
+          name: string;
+          strength?: string | null;
+          form?: MedicineForm;
+          dose_amount?: string;
+          instructions?: string[];
+          notes?: string | null;
+          pill_count?: number | null;
+          refill_threshold?: number;
+          color?: string;
+          start_date?: string;
+          end_date?: string | null;
+          active?: boolean;
+        };
+        Update: Partial<Database['public']['Tables']['medicines']['Insert']>;
+        Relationships: [];
+      };
+      schedules: {
+        Row: {
+          id: string;
+          medicine_id: string;
+          user_id: string;
+          time_of_day: string;
+          weekdays: number[];
+          created_at: string;
+        };
+        Insert: {
+          id?: string;
+          medicine_id: string;
+          user_id?: string;
+          time_of_day: string;
+          weekdays?: number[];
+        };
+        Update: Partial<Database['public']['Tables']['schedules']['Insert']>;
+        Relationships: [
+          {
+            foreignKeyName: 'schedules_medicine_id_fkey';
+            columns: ['medicine_id'];
+            isOneToOne: false;
+            referencedRelation: 'medicines';
+            referencedColumns: ['id'];
+          },
+        ];
+      };
+      dose_logs: {
+        Row: {
+          id: string;
+          user_id: string;
+          medicine_id: string;
+          schedule_id: string | null;
+          scheduled_for: string;
+          status: DoseStatus;
+          skip_reason: string | null;
+          logged_at: string;
+        };
+        Insert: {
+          id?: string;
+          user_id?: string;
+          medicine_id: string;
+          schedule_id?: string | null;
+          scheduled_for: string;
+          status: DoseStatus;
+          skip_reason?: string | null;
+        };
+        Update: Partial<Database['public']['Tables']['dose_logs']['Insert']>;
+        Relationships: [
+          {
+            foreignKeyName: 'dose_logs_medicine_id_fkey';
+            columns: ['medicine_id'];
+            isOneToOne: false;
+            referencedRelation: 'medicines';
+            referencedColumns: ['id'];
+          },
+        ];
+      };
+    };
+    Views: { [_ in never]: never };
+    Functions: {
+      log_dose: {
+        Args: {
+          p_medicine_id: string;
+          p_schedule_id: string | null;
+          p_scheduled_for: string;
+          p_status: DoseStatus;
+          p_skip_reason?: string | null;
+        };
+        Returns: Database['public']['Tables']['dose_logs']['Row'];
+      };
+    };
+    Enums: {
+      dosey_tone: DoseyTone;
+      voice_mode: VoiceMode;
+      medicine_form: MedicineForm;
+      dose_status: DoseStatus;
+    };
+    CompositeTypes: { [_ in never]: never };
+  };
+};
+
+export type Profile = Database['public']['Tables']['profiles']['Row'];
+export type Medicine = Database['public']['Tables']['medicines']['Row'];
+export type Schedule = Database['public']['Tables']['schedules']['Row'];
+export type DoseLog = Database['public']['Tables']['dose_logs']['Row'];
+export type MedicineWithSchedules = Medicine & { schedules: Schedule[] };
