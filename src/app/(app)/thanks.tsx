@@ -4,6 +4,7 @@ import { View } from 'react-native';
 import { SafeAreaView } from 'react-native-safe-area-context';
 
 import { Dosey } from '@/components/dosey';
+import { PondGradient } from '@/components/pond-gradient';
 import { AppText, Button, Icon } from '@/components/ui';
 import { LANGUAGES, medicineLabel, takenMessage } from '@/lib/dosey';
 import { hasFullAccess } from '@/lib/plan';
@@ -73,6 +74,7 @@ export default function Thanks() {
 
   return (
     <SafeAreaView style={{ flex: 1, backgroundColor: colors.pond, paddingHorizontal: spacing.xl }}>
+      <PondGradient />
       <View
         style={{ flex: 1, alignItems: 'center', justifyContent: 'center', gap: spacing.sm }}
         accessible

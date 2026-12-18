@@ -17,7 +17,7 @@ export default function Pond() {
   const { current, best, loaded } = useStreak();
   const has = (day: number) => best >= day;
   const next = POND_REWARDS.find((r) => !has(r.day));
-  const sky = dark ? '#123E45' : '#BFE8EC';
+  const sky = dark ? '#16306E' : '#CFE0FF';
 
   return (
     <Screen edges={['bottom']}>

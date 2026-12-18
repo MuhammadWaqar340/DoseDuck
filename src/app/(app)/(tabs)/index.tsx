@@ -5,6 +5,7 @@ import { Alert, Pressable, RefreshControl, View } from 'react-native';
 import { AlarmSetupCard } from '@/components/alarm-setup';
 import { Dosey } from '@/components/dosey';
 import { OfflineBanner } from '@/components/offline-banner';
+import { PondGradient } from '@/components/pond-gradient';
 import { Screen } from '@/components/screen';
 import {
   AppText,
@@ -116,11 +117,13 @@ export default function Today() {
           backgroundColor: colors.pond,
           borderRadius: radius.xl,
           borderCurve: 'continuous',
+          overflow: 'hidden',
           padding: spacing.lg,
           flexDirection: 'row',
           alignItems: 'center',
           gap: spacing.md,
         }}>
+        <PondGradient />
         <Dosey mood={mood} size={104} pill={focus?.medicine.color} />
         <View style={{ flex: 1, gap: spacing.xs }}>
           <AppText variant="subtitle" color="onPond">
