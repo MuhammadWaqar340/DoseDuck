@@ -28,6 +28,18 @@ export default function AppLayout() {
             contentStyle: { backgroundColor: colors.pond },
           }}
         />
+        <Stack.Screen
+          name="thanks"
+          options={{
+            headerShown: false,
+            presentation: 'fullScreenModal',
+            animation: 'fade',
+            contentStyle: { backgroundColor: colors.pond },
+          }}
+        />
+        <Stack.Screen name="history" options={{ title: 'History' }} />
+        <Stack.Screen name="pond" options={{ title: 'Dosey\u2019s pond' }} />
+        <Stack.Screen name="welcome" options={{ headerShown: false, gestureEnabled: false }} />
         <Stack.Screen name="update-password" options={{ title: 'New password' }} />
       </Stack>
     </DataProvider>

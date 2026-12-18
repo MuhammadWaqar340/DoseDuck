@@ -49,6 +49,13 @@ const ICONS = {
   verified: { ios: 'checkmark.seal', android: 'verified' },
   bedtime: { ios: 'moon', android: 'bedtime' },
   history: { ios: 'clock.arrow.circlepath', android: 'history' },
+  streak: { ios: 'flame.fill', android: 'local_fire_department' },
+  calendar: { ios: 'calendar', android: 'calendar_month' },
+  trophy: { ios: 'trophy', android: 'emoji_events' },
+  medal: { ios: 'rosette', android: 'workspace_premium' },
+  celebrate: { ios: 'party.popper', android: 'celebration' },
+  pond: { ios: 'drop', android: 'water' },
+  forward: { ios: 'chevron.right', android: 'arrow_forward' },
   // Medicine forms
   tablet: { ios: 'pills', android: 'pill' },
   capsule: { ios: 'capsule', android: 'medication' },
