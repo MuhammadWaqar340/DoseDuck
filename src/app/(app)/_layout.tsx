@@ -30,6 +30,7 @@ export default function AppLayout() {
         />
         <Stack.Screen name="flock/[id]" options={{ title: 'Family member' }} />
         <Stack.Screen name="flock/join" options={{ title: 'Join a flock' }} />
+        <Stack.Screen name="unlock" options={{ headerShown: false, presentation: 'modal' }} />
         <Stack.Screen name="update-password" options={{ title: 'New password' }} />
       </Stack>
     </DataProvider>

@@ -106,7 +106,8 @@
           }
         }
       ],
-      "expo-dev-client"
+      "expo-dev-client",
+      "expo-iap"
     ],
     "experiments": {
       "typedRoutes": true,

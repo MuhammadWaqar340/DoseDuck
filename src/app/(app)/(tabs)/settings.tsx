@@ -1,4 +1,5 @@
 import * as Notifications from 'expo-notifications';
+import { router } from 'expo-router';
 import { useEffect, useState } from 'react';
 import { Alert, Linking, Platform, View } from 'react-native';
 
@@ -24,6 +25,7 @@ import { forgetDeviceKey } from '@/lib/flock';
 import { unregisterFamilyAlerts } from '@/lib/push';
 import type { VoiceMode } from '@/lib/database.types';
 import { LANGUAGES, TONES } from '@/lib/dosey';
+import { formatTrialEnd, hasFullAccess, isPurchased } from '@/lib/plan';
 import {
   CATEGORY_ID,
   CHANNEL_ID,
@@ -43,8 +45,6 @@ const VOICE_MODES: { value: VoiceMode; label: string; description: string; icon:
 ];
 
 const TONE_ICONS: Record<string, IconName> = { cheerful: 'tone', calm: 'bedtime', strict: 'verified' };
-
-const TRIAL_DAYS = 14;
 
 export default function Settings() {
   const { session } = useAuth();
@@ -109,10 +109,6 @@ export default function Settings() {
     });
     Alert.alert('Test scheduled', 'Lock your phone. Dosey will remind you in 10 seconds.');
   }
-
-  const trialEnds = profile
-    ? new Date(new Date(profile.trial_started_at).getTime() + TRIAL_DAYS * 86400_000)
-    : null;
 
   async function signOut() {
     await Notifications.cancelAllScheduledNotificationsAsync();
@@ -223,11 +219,20 @@ export default function Settings() {
       <AlarmSetupCard />
 
       <Section title="DoseDuck">
-        <Banner tone={profile?.purchased_at ? 'success' : 'accent'} icon="star">
-          {profile?.purchased_at
-            ? 'Thank you! You own DoseDuck for life.'
-            : `Free trial${trialEnds ? ` until ${trialEnds.toLocaleDateString([], { day: 'numeric', month: 'long' })}` : ''}. One payment unlocks DoseDuck forever. No subscription.`}
-        </Banner>
+        {profile && isPurchased(profile) ? (
+          <Banner tone="success" icon="verified">
+            Thank you! You own DoseDuck for life.
+          </Banner>
+        ) : profile ? (
+          <Banner
+            tone={hasFullAccess(profile) ? 'accent' : 'warning'}
+            icon="star"
+            action={<Button title="Unlock for life" size="sm" onPress={() => router.push('/unlock')} />}>
+            {hasFullAccess(profile)
+              ? `Free trial until ${formatTrialEnd(profile)}. One payment keeps everything. No subscription.`
+              : `Your free trial ended on ${formatTrialEnd(profile)}. Reminders still come as normal notifications. Unlock to bring back Dosey’s alarm, voice and family alerts.`}
+          </Banner>
+        ) : null}
       </Section>
 
       <Section title="Account">

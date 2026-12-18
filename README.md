@@ -61,7 +61,37 @@ a build that includes Firebase:
 
 Without this the app still works: caregivers see missed doses in the Flock tab, but no push arrives.
 
-Coming next: iOS AlarmKit alarm, history and streaks, in-app one-time purchase, offline cache.
+### Free trial and the one-time unlock
+
+Everyone gets 14 days of everything. After that, one Google Play payment unlocks DoseDuck for life
+(no subscription, no ads). Without it, medicine reminders keep working as ordinary notifications;
+only the extras pause: the full-screen alarm, Dosey's voice and family alerts. People who only look
+after someone never pay.
+
+How it works: the app buys through Google Play billing (`expo-iap`, no third-party service), then
+sends the purchase token to the `verify-purchase` Edge Function. The function asks Google whether
+the purchase is real and records it with the `record_purchase` database function, which only the
+server can call. The app never sets `purchased_at` itself. The function runs only when someone
+buys or restores, so it costs nothing day to day.
+
+One-time setup:
+
+1. **Play Console > Monetize > Products > In-app products**: create a product with the ID
+   `doseduck_lifetime`, set its price and activate it. (Play Console needs an uploaded build that
+   includes billing before it lets you create products.)
+2. **Google Cloud**: create a service account and a JSON key for it, and enable the
+   *Google Play Android Developer API*. In **Play Console > Users and permissions**, invite the
+   service account's email with *View financial data* and *Manage orders* for DoseDuck.
+3. **Supabase > Edge Functions > Secrets**: add `GOOGLE_PLAY_SERVICE_ACCOUNT` with the whole JSON
+   key as its value. Keep the key file out of git.
+4. Deploy the function with JWT checks off (it checks the session itself):
+   `npx supabase functions deploy verify-purchase --no-verify-jwt`.
+5. Make a new build (billing is native code). To test without paying, add your Google account under
+   **Play Console > Settings > License testing**; tester purchases unlock and are marked as tests.
+
+Until the secret is set, purchases are not confirmed and Google refunds them after 3 days.
+
+Coming next: iOS AlarmKit alarm and iPhone purchases, history and streaks, offline cache.
 
 ## Run it
 
@@ -80,7 +110,8 @@ The schema lives in `supabase/migrations`. It creates `profiles`, `medicines`, `
 `dose_logs`, all with Row Level Security so each user only sees their own data, plus a `log_dose`
 function that records a dose and counts down the pill supply. Milestone 3 adds `flock_links`,
 `missed_dose_alerts` and `push_tokens`; caregivers with "full" sharing can read (never change)
-the patient's medicines and doses.
+the patient's medicines and doses. Milestone 4 adds `private.purchases` and `record_purchase`
+for the one-time unlock.
 
 Auth settings to set in the Supabase dashboard (Authentication > URL Configuration):
 
