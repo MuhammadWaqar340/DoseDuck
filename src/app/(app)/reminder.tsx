@@ -179,19 +179,18 @@ export default function Reminder() {
             Why are you skipping?
           </AppText>
           {SKIP_REASONS.map((r) => (
-            <Button key={r} title={r} variant="onPond" size="lg" onPress={() => act('skipped', r)} disabled={busy} />
+            <Button key={r} title={r} variant="outlineOnPond" onPress={() => act('skipped', r)} disabled={busy} />
           ))}
           <Button title="Back" icon="back" variant="ghostOnPond" onPress={() => setAskReason(false)} />
         </View>
       ) : (
         <View style={{ gap: spacing.md, paddingBottom: spacing.xl }}>
-          <Button title="Taken" icon="check" variant="accent" size="hero" onPress={() => act('taken')} disabled={ending === 'sleepy'} />
+          <Button title="Taken" icon="check" variant="accent" size="lg" onPress={() => act('taken')} disabled={ending === 'sleepy'} />
           <View style={{ flexDirection: 'row', gap: spacing.md }}>
             <Button
               title={`Snooze ${profile?.snooze_minutes ?? 10} min`}
               icon="snooze"
-              variant="onPond"
-              size="lg"
+              variant="outlineOnPond"
               onPress={snooze}
               disabled={!!ending}
               fit
@@ -200,20 +199,13 @@ export default function Reminder() {
             <Button
               title="Skip"
               icon="skip"
-              variant="onPond"
-              size="lg"
+              variant="outlineOnPond"
               onPress={() => setAskReason(true)}
               disabled={!!ending}
               fit
               style={{ flex: 1, paddingHorizontal: spacing.md }}
             />
           </View>
-          <Button
-            title="Say it again"
-            icon="speaker"
-            variant="ghostOnPond"
-            onPress={() => profile && speakAsDosey(message, profile.language)}
-          />
         </View>
       )}
     </SafeAreaView>

@@ -13,7 +13,7 @@ import android.util.TypedValue
 import android.view.Gravity
 import android.view.View
 import android.view.WindowManager
-import android.widget.Button
+import android.widget.ImageView
 import android.widget.FrameLayout
 import android.widget.LinearLayout
 import android.widget.ScrollView
@@ -129,52 +129,74 @@ class AlarmActivity : Activity() {
     setPadding(0, dp(4), 0, dp(4))
   }
 
-  private enum class Kind { HERO, GLASS, GHOST }
+  private enum class Kind { HERO, OUTLINE, GHOST }
 
-  private fun button(label: String, kind: Kind, icon: Int = 0, onClick: () -> Unit): Button = Button(this).apply {
-    text = label
-    isAllCaps = false
-    setTextSize(TypedValue.COMPLEX_UNIT_SP, if (kind == Kind.HERO) 22f else 18f)
-    typeface = face(800)
+  /**
+   * A button with its icon and label centred together, matching the app's Button:
+   * HERO is the yellow Taken button, OUTLINE a quiet bordered button for Snooze, Skip
+   * and the skip reasons, GHOST plain text for Back.
+   */
+  private fun button(label: String, kind: Kind, icon: Int = 0, onClick: () -> Unit): View {
     val fg = if (kind == Kind.HERO) INK else Color.WHITE
-    setTextColor(fg)
-    background = when (kind) {
-      Kind.HERO -> pill(ACCENT, ACCENT_PRESSED)
-      Kind.GLASS -> pill(Color.argb(41, 255, 255, 255), Color.argb(66, 255, 255, 255))
-      Kind.GHOST -> null
+    val box = LinearLayout(this).apply {
+      orientation = LinearLayout.HORIZONTAL
+      gravity = Gravity.CENTER
+      isClickable = true
+      isFocusable = true
+      contentDescription = label
+      background = when (kind) {
+        Kind.HERO -> pill(ACCENT, ACCENT_PRESSED)
+        Kind.OUTLINE -> pill(Color.TRANSPARENT, Color.argb(36, 255, 255, 255), Color.argb(115, 255, 255, 255))
+        Kind.GHOST -> pill(Color.TRANSPARENT, Color.argb(26, 255, 255, 255))
+      }
+      val h = dp(
+        when (kind) {
+          Kind.HERO -> 64
+          Kind.OUTLINE -> 56
+          Kind.GHOST -> 48
+        },
+      )
+      minimumHeight = h
+      val pad = dp(if (kind == Kind.OUTLINE) 12 else 20)
+      setPadding(pad, 0, pad, 0)
+      setOnClickListener { onClick() }
     }
     if (icon != 0) {
-      val d = getDrawable(icon)?.mutate()
-      d?.setTint(fg)
-      val size = dp(if (kind == Kind.HERO) 30 else 22)
-      d?.setBounds(0, 0, size, size)
-      setCompoundDrawablesRelative(d, null, null, null)
-      compoundDrawablePadding = dp(8)
+      val size = dp(if (kind == Kind.HERO) 24 else 20)
+      val image = ImageView(this).apply {
+        setImageDrawable(getDrawable(icon)?.mutate()?.apply { setTint(fg) })
+        importantForAccessibility = View.IMPORTANT_FOR_ACCESSIBILITY_NO
+      }
+      box.addView(image, LinearLayout.LayoutParams(size, size).apply { marginEnd = dp(8) })
     }
-    gravity = Gravity.CENTER
-    setPadding(dp(if (kind == Kind.GLASS) 14 else 20), 0, dp(if (kind == Kind.GLASS) 14 else 20), 0)
-    if (kind == Kind.GLASS && Build.VERSION.SDK_INT >= Build.VERSION_CODES.O) {
-      // Half-width buttons like "Snooze 10 min": shrink the text a little to keep one line.
+    var size = if (kind == Kind.HERO) 20f else 17f
+    val text = TextView(this).apply {
+      this.text = label
+      setTextColor(fg)
+      setTextSize(TypedValue.COMPLEX_UNIT_SP, size)
+      typeface = face(if (kind == Kind.HERO) 800 else 700)
       maxLines = 1
-      setAutoSizeTextTypeUniformWithConfiguration(13, 18, 1, TypedValue.COMPLEX_UNIT_SP)
+      ellipsize = android.text.TextUtils.TruncateAt.END
+      importantForAccessibility = View.IMPORTANT_FOR_ACCESSIBILITY_NO
+      // Half-width buttons like "Snooze 10 min": shrink the text a little to keep it whole.
+      addOnLayoutChangeListener { v, _, _, _, _, _, _, _, _ ->
+        val t = v as TextView
+        if ((t.layout?.getEllipsisCount(0) ?: 0) > 0 && size > 12.5f) {
+          size -= 1f
+          t.post { t.setTextSize(TypedValue.COMPLEX_UNIT_SP, size) }
+        }
+      }
     }
-    stateListAnimator = null
-    minHeight = dp(
-      when (kind) {
-        Kind.HERO -> 76
-        Kind.GLASS -> 64
-        Kind.GHOST -> 52
-      },
-    )
-    minimumHeight = minHeight
-    setOnClickListener { onClick() }
+    box.addView(text, LinearLayout.LayoutParams(LinearLayout.LayoutParams.WRAP_CONTENT, LinearLayout.LayoutParams.WRAP_CONTENT))
+    return box
   }
 
-  /** Rounded pill with a darker fill while pressed. */
-  private fun pill(color: Int, pressed: Int): StateListDrawable {
+  /** Rounded pill with a darker fill while pressed, and an optional thin border. */
+  private fun pill(color: Int, pressed: Int, stroke: Int = 0): StateListDrawable {
     fun shape(c: Int) = GradientDrawable().apply {
       cornerRadius = dp(999).toFloat()
       setColor(c)
+      if (stroke != 0) setStroke(TypedValue.applyDimension(TypedValue.COMPLEX_UNIT_DIP, 1.5f, resources.displayMetrics).toInt(), stroke)
     }
     return StateListDrawable().apply {
       addState(intArrayOf(android.R.attr.state_pressed), shape(pressed))
@@ -279,13 +301,11 @@ class AlarmActivity : Activity() {
       isBaselineAligned = false
     }
     val snoozeLabel = label("snooze", "Snooze") + " " + AlarmStore.snoozeMinutes(this) + " min"
-    row.addView(button(snoozeLabel, Kind.GLASS, R.drawable.dosey_ic_snooze) { answerAfterDosey(AlarmActions.SNOOZE) },
+    row.addView(button(snoozeLabel, Kind.OUTLINE, R.drawable.dosey_ic_snooze) { answerAfterDosey(AlarmActions.SNOOZE) },
       LinearLayout.LayoutParams(0, LinearLayout.LayoutParams.WRAP_CONTENT, 1f).apply { marginEnd = dp(12) })
-    row.addView(button(label("skip", "Skip"), Kind.GLASS, R.drawable.dosey_ic_skip) { showSkipReasons() },
+    row.addView(button(label("skip", "Skip"), Kind.OUTLINE, R.drawable.dosey_ic_skip) { showSkipReasons() },
       LinearLayout.LayoutParams(0, LinearLayout.LayoutParams.WRAP_CONTENT, 1f))
     actions.addView(spaced(row))
-    val repeat = button(label("repeat", "Say it again"), Kind.GHOST, R.drawable.dosey_ic_speaker) { AlarmService.instance?.speak() }
-    actions.addView(spaced(repeat, 4))
   }
 
   private fun showSkipReasons() {
@@ -298,7 +318,7 @@ class AlarmActivity : Activity() {
       listOf("Felt sick", "Ran out", "Doctor said stop", "Other")
     }
     list.forEach { reason ->
-      actions.addView(spaced(button(reason, Kind.GLASS) { answer(AlarmActions.SKIP, reason) }, 10))
+      actions.addView(spaced(button(reason, Kind.OUTLINE) { answer(AlarmActions.SKIP, reason) }, 10))
     }
     val back = button(label("back", "Back"), Kind.GHOST, R.drawable.dosey_ic_back) { showMainActions() }
     actions.addView(spaced(back, 4))
