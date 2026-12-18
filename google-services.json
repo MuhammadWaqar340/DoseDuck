@@ -1,0 +1,29 @@
+{
+  "project_info": {
+    "project_number": "310382510198",
+    "project_id": "doseduck-7fbc8",
+    "storage_bucket": "doseduck-7fbc8.firebasestorage.app"
+  },
+  "client": [
+    {
+      "client_info": {
+        "mobilesdk_app_id": "1:310382510198:android:1cd01ccfe70a1f1d8e1f57",
+        "android_client_info": {
+          "package_name": "com.doseduck.app"
+        }
+      },
+      "oauth_client": [],
+      "api_key": [
+        {
+          "current_key": "AIzaSyChSB85Q7MVp3De1LHt99oB9tQdOO_OcM8"
+        }
+      ],
+      "services": {
+        "appinvite_service": {
+          "other_platform_oauth_client": []
+        }
+      }
+    }
+  ],
+  "configuration_version": "1"
+}

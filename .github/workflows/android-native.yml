@@ -8,6 +8,7 @@ on:
       - 'modules/**'
       - 'app.json'
       - 'app.config.ts'
+      - 'google-services.json'
       - 'package.json'
       - 'package-lock.json'
       - '.github/workflows/android-native.yml'
