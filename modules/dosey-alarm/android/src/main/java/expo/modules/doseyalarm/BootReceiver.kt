@@ -17,6 +17,10 @@ class BootReceiver : BroadcastReceiver() {
         Thread {
           try {
             AlarmScheduler.rescheduleAll(context)
+            Escalation.rearmAll(context)
+            Reporter.flush(context)
+          } catch (e: Exception) {
+            android.util.Log.w("DoseyAlarm", "Re-arming after boot failed", e)
           } finally {
             pending.finish()
           }

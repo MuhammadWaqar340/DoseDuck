@@ -11,10 +11,19 @@ import {
 import { AppState } from 'react-native';
 
 import * as api from '@/lib/api';
-import type { Database, DoseLog, MedicineWithSchedules, Profile } from '@/lib/database.types';
-import { takePendingActions } from '@/lib/alarm';
+import type {
+  Database,
+  DoseLog,
+  FlockMember,
+  MedicineWithSchedules,
+  Profile,
+} from '@/lib/database.types';
+import { DoseyAlarm, hasDoseyAlarm, setNativeReporting, takePendingActions } from '@/lib/alarm';
+import { ensureDeviceKey, fetchFlock, reportOverdueDoses } from '@/lib/flock';
+import { registerForFamilyAlerts, type PushStatus } from '@/lib/push';
 import { syncReminders } from '@/lib/reminders';
 import { endOfDay, startOfDay } from '@/lib/schedule';
+import { supabaseKey, supabaseUrl } from '@/lib/supabase';
 import { useAuth } from '@/providers/auth-provider';
 
 type ProfileUpdate = Database['public']['Tables']['profiles']['Update'];
@@ -29,7 +38,45 @@ type DataState = {
   updateProfile: (patch: ProfileUpdate) => Promise<void>;
   /** Re-schedule phone reminders from the latest data. */
   resyncReminders: () => Promise<void>;
+  /** People who look after me and people I look after. */
+  flock: FlockMember[];
+  /** Whether family alerts can reach this phone (null until checked). */
+  pushStatus: PushStatus | null;
+  /** Ask for notification permission and register this phone for family alerts. */
+  enableFamilyAlerts: () => Promise<PushStatus>;
 };
+
+function phoneTimeZone(): string | null {
+  try {
+    return Intl.DateTimeFormat().resolvedOptions().timeZone ?? null;
+  } catch {
+    return null;
+  }
+}
+
+/**
+ * Tell the native alarm how to report to Supabase with the app closed. Only set up for
+ * users who have invited someone, so other users' phones never send anything.
+ */
+async function prepareNativeReporting(profile: Profile, flock: FlockMember[]): Promise<void> {
+  const isPatient = flock.some((m) => m.role === 'patient');
+  const hasCaregivers = flock.some((m) => m.role === 'patient' && m.accepted_at);
+  if (!hasDoseyAlarm || !isPatient) {
+    setNativeReporting(null);
+    return;
+  }
+  try {
+    setNativeReporting({
+      url: supabaseUrl,
+      apiKey: supabaseKey,
+      deviceKey: await ensureDeviceKey(),
+      alertMinutes: hasCaregivers ? profile.caregiver_alert_minutes : 0,
+    });
+  } catch (e) {
+    console.warn('Could not set up alarm reporting', e);
+    setNativeReporting(null);
+  }
+}
 
 const DataContext = createContext<DataState | null>(null);
 
@@ -41,6 +88,8 @@ export function DataProvider({ children }: PropsWithChildren) {
   const [todayLogs, setTodayLogs] = useState<DoseLog[]>([]);
   const [isLoading, setIsLoading] = useState(true);
   const [error, setError] = useState<string | null>(null);
+  const [flock, setFlock] = useState<FlockMember[]>([]);
+  const [pushStatus, setPushStatus] = useState<PushStatus | null>(null);
   const latest = useRef({ profile, medicines, todayLogs });
   useEffect(() => {
     latest.current = { profile, medicines, todayLogs };
@@ -62,14 +111,24 @@ export function DataProvider({ children }: PropsWithChildren) {
       const now = new Date();
       const [p, meds, logs] = await Promise.all([
         api.fetchProfile(userId),
-        api.fetchMedicines(),
-        api.fetchDoseLogs(startOfDay(now), endOfDay(now)),
+        api.fetchMedicines(userId),
+        api.fetchDoseLogs(userId, startOfDay(now), endOfDay(now)),
       ]);
+      const members = await fetchFlock().catch((e) => {
+        console.warn('Could not load the flock', e);
+        return [] as FlockMember[];
+      });
       setProfile(p);
       setMedicines(meds);
       setTodayLogs(logs);
+      setFlock(members);
       setError(null);
-      if (p) await syncReminders(meds, p, logs);
+      if (p) {
+        await prepareNativeReporting(p, members);
+        await syncReminders(meds, p, logs);
+        DoseyAlarm?.flushReports().catch(() => {});
+        afterRefresh(userId, p, meds, logs, members, setProfile, setPushStatus);
+      }
     } catch (e) {
       setError(e instanceof Error ? e.message : String(e));
     } finally {
@@ -91,6 +150,12 @@ export function DataProvider({ children }: PropsWithChildren) {
     },
     [userId],
   );
+
+  const enableFamilyAlerts = useCallback(async () => {
+    const status = await registerForFamilyAlerts(true);
+    setPushStatus(status);
+    return status;
+  }, []);
 
   useEffect(() => {
     // refresh only sets state after awaiting the network, never synchronously.
@@ -116,11 +181,58 @@ export function DataProvider({ children }: PropsWithChildren) {
       refresh,
       updateProfile,
       resyncReminders,
+      flock,
+      pushStatus,
+      enableFamilyAlerts,
     }),
-    [profile, medicines, todayLogs, isLoading, error, refresh, updateProfile, resyncReminders],
+    [
+      profile,
+      medicines,
+      todayLogs,
+      isLoading,
+      error,
+      refresh,
+      updateProfile,
+      resyncReminders,
+      flock,
+      pushStatus,
+      enableFamilyAlerts,
+    ],
   );
 
   return <DataContext value={value}>{children}</DataContext>;
+}
+
+/** Background work after a refresh; nothing here blocks the screen. */
+function afterRefresh(
+  userId: string,
+  profile: Profile,
+  medicines: MedicineWithSchedules[],
+  logs: DoseLog[],
+  flock: FlockMember[],
+  setProfile: (p: Profile) => void,
+  setPushStatus: (s: PushStatus) => void,
+): void {
+  // Alerts write the dose time in the patient's own time zone.
+  const zone = phoneTimeZone();
+  if (zone && zone !== profile.time_zone) {
+    api
+      .updateProfile(userId, { time_zone: zone })
+      .then(setProfile)
+      .catch((e) => console.warn('Could not save the time zone', e));
+  }
+  // Safety net for doses the alarm could not report (iOS, or alarms turned off).
+  if (flock.some((m) => m.role === 'patient' && m.accepted_at)) {
+    reportOverdueDoses(medicines, logs, profile.caregiver_alert_minutes).catch((e) =>
+      console.warn('Could not report overdue doses', e),
+    );
+  }
+  // Caregivers: keep this phone's push token current, without asking for permission here.
+  if (flock.some((m) => m.role === 'caregiver')) {
+    registerForFamilyAlerts(false)
+      .then(setPushStatus)
+      .catch((e) => console.warn('Could not register for family alerts', e));
+  }
 }
 
 export function useData(): DataState {

@@ -24,8 +24,44 @@ Milestone 2 adds the **full-screen Dosey alarm** (Android): at dose time Dosey t
 appears over the lock screen and speaks, even with the app closed (local native module in
 `modules/dosey-alarm`). Taken / Snooze / Skip work on the lock screen.
 
-Coming next: iOS AlarmKit alarm, caregiver "flock",
-history and streaks, in-app one-time purchase, offline cache.
+Milestone 3 adds the **family flock** with missed-dose alerts:
+
+- A patient invites family from the **Flock** tab with a 6-letter code (valid 3 days) and chooses
+  what each person sees: only missed doses, or everything (medicines and today's doses).
+- If a dose is still not taken 30, 45, 60 or 90 minutes after its time (the patient picks), the
+  family gets a push notification in their own Dosey language: "Ammi hasn't taken a dose".
+  If it's taken later, they get "Ammi took the dose". Skipped doses never alert anyone.
+- Caregivers see each person's missed doses for the week, can mute alerts or rename the person
+  ("Ammi"), and can leave. Patients can remove a caregiver at any time.
+
+How an alert travels, kept cheap on purpose (no Edge Functions, cron jobs or SMS):
+
+1. The patient's phone already knows whether Taken was tapped. The native alarm arms a check for
+   the alert time; if the dose is still open it calls the `device_report` database function with
+   a per-phone device key (stored only as a hash), even with the app closed. Taken and Skip from
+   the lock screen are sent the same way right away. Reports wait on the phone while offline.
+2. The database records the alert and sends one request to the free Expo push service via `pg_net`.
+
+So Supabase only does work when a dose is actually missed. The limit: if the patient's phone is
+off or offline, the alert goes out when it is back online. When the app opens, it also reports any
+overdue doses as a safety net (this is also how iPhones report until the iOS alarm exists).
+
+### Family alerts need Firebase (one-time setup)
+
+Push notifications on Android go through Firebase Cloud Messaging, so the caregiver's phone needs
+a build that includes Firebase:
+
+1. In the [Firebase console](https://console.firebase.google.com) create a project, add an Android
+   app with package `com.doseduck.app`, and download `google-services.json` into the project root
+   (it holds public identifiers and can be committed).
+2. In Firebase **Project settings > Service accounts**, generate a private key and upload it to EAS:
+   `npx eas-cli@latest credentials` > Android > Google Service Account > *Push Notifications (FCM V1)*.
+   Keep that key file out of git.
+3. Make a new build. `app.config.ts` picks up `google-services.json` automatically.
+
+Without this the app still works: caregivers see missed doses in the Flock tab, but no push arrives.
+
+Coming next: iOS AlarmKit alarm, history and streaks, in-app one-time purchase, offline cache.
 
 ## Run it
 
@@ -42,7 +78,9 @@ development build. Build one in the cloud with `npx eas-cli@latest build --profi
 
 The schema lives in `supabase/migrations`. It creates `profiles`, `medicines`, `schedules` and
 `dose_logs`, all with Row Level Security so each user only sees their own data, plus a `log_dose`
-function that records a dose and counts down the pill supply.
+function that records a dose and counts down the pill supply. Milestone 3 adds `flock_links`,
+`missed_dose_alerts` and `push_tokens`; caregivers with "full" sharing can read (never change)
+the patient's medicines and doses.
 
 Auth settings to set in the Supabase dashboard (Authentication > URL Configuration):
 

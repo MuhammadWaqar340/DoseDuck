@@ -30,6 +30,13 @@ export function ReminderResponder() {
     handled.current.add(key);
 
     const data = notification.request.content.data;
+    // A family alert about someone I look after: open their page.
+    if (data?.type === 'missed_dose' || data?.type === 'dose_taken') {
+      if (typeof data.linkId === 'string') {
+        router.push({ pathname: '/flock/[id]', params: { id: data.linkId } });
+      }
+      return;
+    }
     if (!isReminderData(data)) return;
     const scheduledFor = scheduledForFromNotification(notification);
     const medicine = medicines.find((m) => m.id === data.medicineId);
@@ -79,7 +86,11 @@ export function ReminderResponder() {
   useEffect(() => {
     const sub = Notifications.addNotificationReceivedListener((notification) => {
       const data = notification.request.content.data;
-      if (!isReminderData(data)) return;
+      if (!isReminderData(data)) {
+        // A family alert while the app is open: show the latest missed doses.
+        if (data?.type === 'missed_dose' || data?.type === 'dose_taken') refresh();
+        return;
+      }
       router.push({
         pathname: '/reminder',
         params: {
@@ -90,7 +101,7 @@ export function ReminderResponder() {
       });
     });
     return () => sub.remove();
-  }, []);
+  }, [refresh]);
 
   return null;
 }
