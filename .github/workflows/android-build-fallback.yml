@@ -1,0 +1,66 @@
+# Fallback Android build for when the free EAS Build quota runs out.
+# Runs the same EAS build locally on a GitHub runner (`eas build --local`),
+# so it does not use EAS build minutes. iOS builds stay on EAS only.
+#
+# Needs one repository secret: EXPO_TOKEN (expo.dev > Account settings > Access tokens).
+# The signing keystore comes from EAS credentials, so APKs match EAS-built ones.
+name: Android build (GitHub fallback)
+
+on:
+  workflow_dispatch:
+    inputs:
+      profile:
+        description: EAS build profile
+        type: choice
+        options: [preview, development, production]
+        default: preview
+
+concurrency:
+  group: android-build-${{ github.ref }}-${{ inputs.profile }}
+  cancel-in-progress: true
+
+jobs:
+  build:
+    runs-on: ubuntu-latest
+    timeout-minutes: 90
+    steps:
+      - uses: actions/checkout@v4
+
+      - uses: actions/setup-node@v4
+        with:
+          node-version: 22
+          cache: npm
+
+      - uses: actions/setup-java@v4
+        with:
+          distribution: temurin
+          java-version: 17
+
+      - uses: android-actions/setup-android@v3
+
+      - name: Free disk space
+        run: |
+          sudo rm -rf /usr/share/dotnet /opt/ghc /usr/local/share/boost "$AGENT_TOOLSDIRECTORY"
+          df -h
+
+      - uses: expo/expo-github-action@v8
+        with:
+          eas-version: latest
+          token: ${{ secrets.EXPO_TOKEN }}
+
+      - run: npm ci
+
+      - name: Build on this runner
+        env:
+          GRADLE_OPTS: -Dorg.gradle.jvmargs="-Xmx4g -XX:MaxMetaspaceSize=1g"
+        run: |
+          EXT=apk
+          if [ "${{ inputs.profile }}" = "production" ]; then EXT=aab; fi
+          eas build --local --non-interactive --platform android \
+            --profile "${{ inputs.profile }}" --output "doseduck-${{ inputs.profile }}.$EXT"
+
+      - uses: actions/upload-artifact@v4
+        with:
+          name: doseduck-android-${{ inputs.profile }}
+          path: doseduck-${{ inputs.profile }}.*
+          retention-days: 14

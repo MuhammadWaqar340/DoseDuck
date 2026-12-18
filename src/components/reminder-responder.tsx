@@ -1,0 +1,96 @@
+import * as Notifications from 'expo-notifications';
+import { router } from 'expo-router';
+import { useEffect, useRef } from 'react';
+
+import { logDose } from '@/lib/api';
+import {
+  ACTION_SKIP,
+  ACTION_SNOOZE,
+  ACTION_TAKEN,
+  isReminderData,
+  scheduledForFromNotification,
+  snoozeReminder,
+} from '@/lib/reminders';
+import { useData } from '@/providers/data-provider';
+
+/**
+ * Handles taps on Dosey's notifications (Taken / Snooze / Skip or the body)
+ * and shows the full-screen reminder when one arrives while the app is open.
+ */
+export function ReminderResponder() {
+  const { medicines, profile, refresh, isLoading } = useData();
+  const response = Notifications.useLastNotificationResponse();
+  const handled = useRef(new Set<string>());
+
+  useEffect(() => {
+    if (!response || isLoading || !profile) return;
+    const { notification, actionIdentifier } = response;
+    const key = `${notification.request.identifier}:${notification.date}:${actionIdentifier}`;
+    if (handled.current.has(key)) return;
+    handled.current.add(key);
+
+    const data = notification.request.content.data;
+    if (!isReminderData(data)) return;
+    const scheduledFor = scheduledForFromNotification(notification);
+    const medicine = medicines.find((m) => m.id === data.medicineId);
+    if (!medicine) return;
+
+    Notifications.dismissNotificationAsync(notification.request.identifier).catch(() => {});
+
+    const run = async () => {
+      switch (actionIdentifier) {
+        case ACTION_TAKEN:
+          await logDose({
+            medicineId: medicine.id,
+            scheduleId: data.scheduleId,
+            scheduledFor,
+            status: 'taken',
+          });
+          await refresh();
+          break;
+        case ACTION_SKIP:
+          await logDose({
+            medicineId: medicine.id,
+            scheduleId: data.scheduleId,
+            scheduledFor,
+            status: 'skipped',
+            skipReason: 'Skipped from notification',
+          });
+          await refresh();
+          break;
+        case ACTION_SNOOZE:
+          await snoozeReminder(medicine, profile, data, scheduledFor);
+          break;
+        default:
+          router.push({
+            pathname: '/reminder',
+            params: {
+              medicineId: medicine.id,
+              scheduleId: data.scheduleId ?? '',
+              scheduledFor: scheduledFor.toISOString(),
+            },
+          });
+      }
+    };
+    run().catch((e) => console.warn('Could not handle reminder action', e));
+  }, [response, isLoading, profile, medicines, refresh]);
+
+  // App open when the reminder fires: Dosey waddles straight onto the screen.
+  useEffect(() => {
+    const sub = Notifications.addNotificationReceivedListener((notification) => {
+      const data = notification.request.content.data;
+      if (!isReminderData(data)) return;
+      router.push({
+        pathname: '/reminder',
+        params: {
+          medicineId: data.medicineId,
+          scheduleId: data.scheduleId ?? '',
+          scheduledFor: scheduledForFromNotification(notification).toISOString(),
+        },
+      });
+    });
+    return () => sub.remove();
+  }, []);
+
+  return null;
+}
