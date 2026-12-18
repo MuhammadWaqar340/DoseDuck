@@ -7,6 +7,7 @@ on:
     paths:
       - 'modules/**'
       - 'app.json'
+      - 'app.config.ts'
       - 'package.json'
       - 'package-lock.json'
       - '.github/workflows/android-native.yml'

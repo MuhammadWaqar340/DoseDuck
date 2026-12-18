@@ -19,7 +19,9 @@ import {
   Section,
   type IconName,
 } from '@/components/ui';
-import { DoseyAlarm, hasDoseyAlarm, testNativeAlarm } from '@/lib/alarm';
+import { DoseyAlarm, hasDoseyAlarm, setNativeReporting, testNativeAlarm } from '@/lib/alarm';
+import { forgetDeviceKey } from '@/lib/flock';
+import { unregisterFamilyAlerts } from '@/lib/push';
 import type { VoiceMode } from '@/lib/database.types';
 import { LANGUAGES, TONES } from '@/lib/dosey';
 import {
@@ -115,6 +117,11 @@ export default function Settings() {
   async function signOut() {
     await Notifications.cancelAllScheduledNotificationsAsync();
     await DoseyAlarm?.cancelAll();
+    setNativeReporting(null);
+    // Stop this phone reporting doses or getting family alerts for this account.
+    await Promise.all([forgetDeviceKey(), unregisterFamilyAlerts()]).catch((e) =>
+      console.warn('Sign-out cleanup failed', e),
+    );
     await supabase.auth.signOut();
   }
 

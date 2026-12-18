@@ -31,6 +31,18 @@ object AlarmActions {
             },
           )
           AlarmStore.markHandled(context, entry.medicineId, scheduledFor)
+          // Send it to Supabase now (if this user has a flock), so the family sees it
+          // without waiting for the app to open. The queue above still syncs it too.
+          Escalation.cancel(context, entry.medicineId, scheduledFor)
+          Reporter.enqueue(
+            context,
+            if (action == TAKEN) "taken" else "skipped",
+            entry.medicineId,
+            entry.scheduleId,
+            scheduledFor,
+            skipReason ?: if (action == SKIP) "Skipped from alarm" else null,
+          )
+          Reporter.flushAsync(context)
         }
       }
       SNOOZE -> {

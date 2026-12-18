@@ -51,6 +51,13 @@ export default function TabsLayout() {
         }}
       />
       <Tabs.Screen
+        name="flock"
+        options={{
+          title: 'Flock',
+          tabBarIcon: ({ focused, color }) => <TabIcon name="flock" focused={focused} color={String(color)} />,
+        }}
+      />
+      <Tabs.Screen
         name="settings"
         options={{
           title: 'Settings',

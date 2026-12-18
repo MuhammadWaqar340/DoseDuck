@@ -8,6 +8,8 @@ import { reminderMessage, reminderTitle } from '@/lib/dosey';
 import { formatTime, isMedicineActiveOn, parseTime, scheduleRunsOn } from '@/lib/schedule';
 
 export const CHANNEL_ID = 'dose-reminders';
+/** Pushes to caregivers about a family member's missed dose (named in the push payload). */
+export const FAMILY_CHANNEL_ID = 'family-alerts';
 export const CATEGORY_ID = 'dose';
 
 export const ACTION_TAKEN = 'taken';
@@ -48,6 +50,14 @@ export async function configureNotifications(): Promise<void> {
       importance: Notifications.AndroidImportance.MAX,
       vibrationPattern: [0, 400, 200, 400],
       lockscreenVisibility: Notifications.AndroidNotificationVisibility.PUBLIC,
+      sound: 'default',
+    });
+    await Notifications.setNotificationChannelAsync(FAMILY_CHANNEL_ID, {
+      name: 'Family alerts',
+      description: 'When someone you look after misses a dose',
+      importance: Notifications.AndroidImportance.MAX,
+      vibrationPattern: [0, 600, 250, 600],
+      lockscreenVisibility: Notifications.AndroidNotificationVisibility.PRIVATE,
       sound: 'default',
     });
   }

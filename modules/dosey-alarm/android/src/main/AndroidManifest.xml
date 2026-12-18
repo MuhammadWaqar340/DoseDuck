@@ -1,4 +1,5 @@
 <manifest xmlns:android="http://schemas.android.com/apk/res/android">
+  <uses-permission android:name="android.permission.INTERNET" />
   <uses-permission android:name="android.permission.SCHEDULE_EXACT_ALARM" />
   <uses-permission android:name="android.permission.USE_FULL_SCREEN_INTENT" />
   <uses-permission android:name="android.permission.RECEIVE_BOOT_COMPLETED" />
@@ -33,6 +34,7 @@
 
     <receiver android:name="expo.modules.doseyalarm.AlarmReceiver" android:exported="false" />
     <receiver android:name="expo.modules.doseyalarm.ActionReceiver" android:exported="false" />
+    <receiver android:name="expo.modules.doseyalarm.EscalationReceiver" android:exported="false" />
     <receiver android:name="expo.modules.doseyalarm.BootReceiver" android:exported="true">
       <intent-filter>
         <action android:name="android.intent.action.BOOT_COMPLETED" />

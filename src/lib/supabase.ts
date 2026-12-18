@@ -8,8 +8,8 @@ import type { Database } from '@/lib/database.types';
 
 // The publishable key is safe to ship (Row Level Security protects the data). The defaults
 // keep over-the-air updates working even when they are published without a .env file.
-const supabaseUrl = process.env.EXPO_PUBLIC_SUPABASE_URL || 'https://uzxycbflostjnrjqutqw.supabase.co';
-const supabaseKey =
+export const supabaseUrl = process.env.EXPO_PUBLIC_SUPABASE_URL || 'https://uzxycbflostjnrjqutqw.supabase.co';
+export const supabaseKey =
   process.env.EXPO_PUBLIC_SUPABASE_KEY || 'sb_publishable_pg6z74QHV0TZ_ORmK8bZ8g_XctFaKc2';
 
 if (!supabaseUrl || !supabaseKey) {

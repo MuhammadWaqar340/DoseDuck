@@ -28,6 +28,8 @@ export default function AppLayout() {
             contentStyle: { backgroundColor: colors.pond },
           }}
         />
+        <Stack.Screen name="flock/[id]" options={{ title: 'Family member' }} />
+        <Stack.Screen name="flock/join" options={{ title: 'Join a flock' }} />
         <Stack.Screen name="update-password" options={{ title: 'New password' }} />
       </Stack>
     </DataProvider>
