@@ -187,7 +187,8 @@ class AlarmService : Service() {
     }
   }
 
-  private fun stopSpeech() {
+  /** Also called by the alarm screen while Dosey reacts to Taken or Snooze. */
+  fun stopSpeech() {
     pendingSpeech = false
     tts?.stop()
     player?.let {
