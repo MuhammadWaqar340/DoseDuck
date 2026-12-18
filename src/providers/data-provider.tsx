@@ -12,6 +12,7 @@ import { AppState } from 'react-native';
 
 import * as api from '@/lib/api';
 import type { Database, DoseLog, MedicineWithSchedules, Profile } from '@/lib/database.types';
+import { takePendingActions } from '@/lib/alarm';
 import { syncReminders } from '@/lib/reminders';
 import { endOfDay, startOfDay } from '@/lib/schedule';
 import { useAuth } from '@/providers/auth-provider';
@@ -40,14 +41,24 @@ export function DataProvider({ children }: PropsWithChildren) {
   const [todayLogs, setTodayLogs] = useState<DoseLog[]>([]);
   const [isLoading, setIsLoading] = useState(true);
   const [error, setError] = useState<string | null>(null);
-  const latest = useRef({ profile, medicines });
+  const latest = useRef({ profile, medicines, todayLogs });
   useEffect(() => {
-    latest.current = { profile, medicines };
-  }, [profile, medicines]);
+    latest.current = { profile, medicines, todayLogs };
+  }, [profile, medicines, todayLogs]);
 
   const refresh = useCallback(async () => {
     if (!userId) return;
     try {
+      // Taken / Skip answers from the lock-screen alarm, given while the app was closed.
+      await takePendingActions(async (a) => {
+        await api.logDose({
+          medicineId: a.medicineId,
+          scheduleId: a.scheduleId,
+          scheduledFor: new Date(a.scheduledFor),
+          status: a.status,
+          skipReason: a.skipReason,
+        });
+      });
       const now = new Date();
       const [p, meds, logs] = await Promise.all([
         api.fetchProfile(userId),
@@ -58,7 +69,7 @@ export function DataProvider({ children }: PropsWithChildren) {
       setMedicines(meds);
       setTodayLogs(logs);
       setError(null);
-      if (p) await syncReminders(meds, p);
+      if (p) await syncReminders(meds, p, logs);
     } catch (e) {
       setError(e instanceof Error ? e.message : String(e));
     } finally {
@@ -67,8 +78,8 @@ export function DataProvider({ children }: PropsWithChildren) {
   }, [userId]);
 
   const resyncReminders = useCallback(async () => {
-    const { profile: p, medicines: meds } = latest.current;
-    if (p) await syncReminders(meds, p);
+    const { profile: p, medicines: meds, todayLogs: logs } = latest.current;
+    if (p) await syncReminders(meds, p, logs);
   }, []);
 
   const updateProfile = useCallback(
@@ -76,7 +87,7 @@ export function DataProvider({ children }: PropsWithChildren) {
       if (!userId) return;
       const next = await api.updateProfile(userId, patch);
       setProfile(next);
-      await syncReminders(latest.current.medicines, next);
+      await syncReminders(latest.current.medicines, next, latest.current.todayLogs);
     },
     [userId],
   );

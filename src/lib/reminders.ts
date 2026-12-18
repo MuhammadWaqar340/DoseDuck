@@ -2,7 +2,8 @@
 import * as Notifications from 'expo-notifications';
 import { Platform } from 'react-native';
 
-import type { MedicineWithSchedules, Profile } from '@/lib/database.types';
+import { DoseyAlarm, hasDoseyAlarm, setNativeAlarms, snoozeNative } from '@/lib/alarm';
+import type { DoseLog, MedicineWithSchedules, Profile } from '@/lib/database.types';
 import { reminderMessage, reminderTitle } from '@/lib/dosey';
 import { formatTime, isMedicineActiveOn, parseTime, scheduleRunsOn } from '@/lib/schedule';
 
@@ -99,13 +100,18 @@ function buildContent(
  * Rebuild every reminder on the phone from the current medicines.
  * Runs after any medicine change and each time the app opens, so reminders
  * always match the data and keep working offline.
+ *
+ * On Android builds with the Dosey alarm module, the full-screen alarm rings
+ * instead of an expo-notifications reminder (never both).
  */
 export async function syncReminders(
   medicines: MedicineWithSchedules[],
   profile: Profile,
+  todayLogs: DoseLog[] = [],
 ): Promise<number> {
   await configureNotifications();
   await Notifications.cancelAllScheduledNotificationsAsync();
+  if (hasDoseyAlarm) return setNativeAlarms(medicines, profile, todayLogs);
   if (!(await getNotificationPermission())) return 0;
 
   const today = new Date();
@@ -178,6 +184,7 @@ export async function snoozeReminder(
   data: ReminderData,
   scheduledFor: Date,
 ): Promise<void> {
+  if (hasDoseyAlarm) return snoozeNative(medicine, profile, data.scheduleId, scheduledFor);
   await configureNotifications();
   await Notifications.scheduleNotificationAsync({
     content: buildContent(medicine, profile, { ...data, scheduledFor: scheduledFor.toISOString() }),
@@ -188,6 +195,12 @@ export async function snoozeReminder(
       delivery: 'alarmClock',
     },
   });
+}
+
+/** How many reminders are waiting on this phone. */
+export async function scheduledReminderCount(): Promise<number> {
+  if (DoseyAlarm) return DoseyAlarm.getScheduledCount();
+  return (await Notifications.getAllScheduledNotificationsAsync()).length;
 }
 
 /** The dose time a delivered reminder belongs to. */

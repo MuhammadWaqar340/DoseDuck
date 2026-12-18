@@ -2,8 +2,10 @@ import * as Notifications from 'expo-notifications';
 import { useEffect, useState } from 'react';
 import { Alert, Linking, Platform, View } from 'react-native';
 
+import { AlarmSetupCard } from '@/components/alarm-setup';
 import { Screen } from '@/components/screen';
 import { AppText, Button, Card, Chip, Field, Section } from '@/components/ui';
+import { DoseyAlarm, hasDoseyAlarm, testNativeAlarm } from '@/lib/alarm';
 import type { VoiceMode } from '@/lib/database.types';
 import { LANGUAGES, TONES } from '@/lib/dosey';
 import {
@@ -11,6 +13,7 @@ import {
   CHANNEL_ID,
   getNotificationPermission,
   requestNotificationPermission,
+  scheduledReminderCount,
 } from '@/lib/reminders';
 import { supabase } from '@/lib/supabase';
 import { useData } from '@/providers/data-provider';
@@ -34,7 +37,7 @@ export default function Settings() {
 
   useEffect(() => {
     getNotificationPermission().then(setNotificationsOn);
-    Notifications.getAllScheduledNotificationsAsync().then((n) => setScheduledCount(n.length));
+    scheduledReminderCount().then(setScheduledCount);
   }, [medicines, profile]);
 
   async function save(patch: Parameters<typeof updateProfile>[0]) {
@@ -54,6 +57,14 @@ export default function Settings() {
 
   async function testReminder() {
     const first = medicines[0];
+    if (hasDoseyAlarm && profile) {
+      await testNativeAlarm(first, profile, 10);
+      Alert.alert(
+        'Test scheduled',
+        `Lock your phone. In 10 seconds ${profile.duck_name} will appear on the lock screen and speak. Nothing is recorded.`,
+      );
+      return;
+    }
     await Notifications.scheduleNotificationAsync({
       content: {
         title: `${profile?.duck_name ?? 'Dosey'} test 🦆`,
@@ -119,6 +130,8 @@ export default function Settings() {
           ) : null}
         </View>
       </Card>
+
+      <AlarmSetupCard />
 
       <Section title="Your duck">
         <Field
@@ -188,6 +201,7 @@ export default function Settings() {
         <AppText muted>Signed in as {session?.user.email}</AppText>
         <Button title="Sign out" variant="secondary" onPress={async () => {
             await Notifications.cancelAllScheduledNotificationsAsync();
+            await DoseyAlarm?.cancelAll();
             await supabase.auth.signOut();
           }} />
       </Card>
