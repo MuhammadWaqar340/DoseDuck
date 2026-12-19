@@ -5,7 +5,7 @@ import { OfflineBanner } from '@/components/offline-banner';
 import { Screen } from '@/components/screen';
 import { AppText, Button, Card, Icon, IconButton, StatusPill } from '@/components/ui';
 import { FORMS, medicineLabel } from '@/lib/dosey';
-import { describeWeekdays, formatScheduleTime, needsRefill } from '@/lib/schedule';
+import { describeWeekdays, formatScheduleTime, isCourseOver, needsRefill } from '@/lib/schedule';
 import { useData } from '@/providers/data-provider';
 import { radius, spacing, useTheme } from '@/theme';
 
@@ -47,16 +47,25 @@ export default function Medicines() {
       {medicines.map((m) => {
         const form = FORMS.find((f) => f.value === m.form);
         const low = needsRefill(m);
+        const ended = isCourseOver(m);
+        const sameDays = new Set(m.schedules.map((s) => describeWeekdays(s.weekdays))).size <= 1;
+        const course = m.end_date && !ended
+          ? ` · until ${new Date(`${m.end_date}T00:00:00`).toLocaleDateString([], { day: 'numeric', month: 'short' })}`
+          : '';
         const times =
           m.schedules.length === 0
             ? 'No reminder times'
-            : m.schedules.map((s) => formatScheduleTime(s.time_of_day)).join(' · ') +
-              ` · ${describeWeekdays(m.schedules[0].weekdays).toLowerCase()}`;
+            : sameDays
+              ? m.schedules.map((s) => formatScheduleTime(s.time_of_day)).join(' · ') +
+                ` · ${describeWeekdays(m.schedules[0].weekdays).toLowerCase()}${course}`
+              : m.schedules
+                  .map((s) => `${formatScheduleTime(s.time_of_day)} ${describeWeekdays(s.weekdays).toLowerCase()}`)
+                  .join(' · ') + course;
         return (
           <Pressable
             key={m.id}
             accessibilityRole="button"
-            accessibilityLabel={`${medicineLabel(m)}. ${times}.${m.active ? '' : ' Paused.'}${low ? ` Running low, ${m.pill_count} left.` : ''}`}
+            accessibilityLabel={`${medicineLabel(m)}. ${times}.${m.active ? '' : ' Paused.'}${ended ? ' Course ended.' : ''}${low ? ` Running low, ${m.pill_count} left.` : ''}`}
             onPress={() => router.push(`/medicine/${m.id}`)}
             style={({ pressed }) => ({ opacity: pressed ? 0.75 : 1 })}>
             <Card
@@ -65,7 +74,7 @@ export default function Medicines() {
                 flexDirection: 'row',
                 alignItems: 'center',
                 gap: spacing.md,
-                opacity: m.active ? 1 : 0.7,
+                opacity: m.active && !ended ? 1 : 0.7,
               }}>
               <View
                 style={{
@@ -86,6 +95,8 @@ export default function Medicines() {
               </View>
               {!m.active ? (
                 <StatusPill tone="upcoming" label="Paused" />
+              ) : ended ? (
+                <StatusPill tone="skipped" label="Ended" />
               ) : low ? (
                 <StatusPill tone="late" label={`${m.pill_count} left`} />
               ) : null}

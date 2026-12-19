@@ -1,4 +1,6 @@
+import Constants from 'expo-constants';
 import * as Notifications from 'expo-notifications';
+import * as Updates from 'expo-updates';
 import { router } from 'expo-router';
 import { useEffect, useState } from 'react';
 import { Alert, Linking, Platform, View } from 'react-native';
@@ -47,7 +49,8 @@ const APPEARANCE: { value: ThemePreference; title: string; description: string; 
 
 export default function Settings() {
   const { session } = useAuth();
-  const { profile, updateProfile, medicines } = useData();
+  const { profile, updateProfile, medicines, resyncReminders } = useData();
+  const [checkingUpdate, setCheckingUpdate] = useState(false);
   const [editedName, setDuckName] = useState<string | null>(null);
   const duckName = editedName ?? profile?.duck_name ?? 'Dosey';
   const [editedUserName, setUserName] = useState<string | null>(null);
@@ -72,7 +75,7 @@ export default function Settings() {
   async function enableNotifications() {
     const granted = await requestNotificationPermission();
     setNotificationsOn(granted);
-    if (granted) await save({});
+    if (granted) await resyncReminders().catch((e) => console.warn('Could not schedule reminders', e));
     else Linking.openSettings();
   }
 
@@ -92,6 +95,7 @@ export default function Settings() {
         body: first
           ? `Quack! This is how a reminder for ${first.name} will look.`
           : 'Quack! This is how reminders will look.',
+        // A test: the reminder screen opens as usual, but Taken and Skip record nothing.
         data: first
           ? {
               medicineId: first.id,
@@ -99,6 +103,7 @@ export default function Settings() {
               hour: new Date().getHours(),
               minute: new Date().getMinutes(),
               scheduledFor: new Date().toISOString(),
+              test: true,
             }
           : {},
         categoryIdentifier: CATEGORY_ID,
@@ -110,6 +115,30 @@ export default function Settings() {
       },
     });
     Alert.alert('Test scheduled', 'Lock your phone. Dosey will remind you in 10 seconds.');
+  }
+
+  async function checkForUpdate() {
+    if (!Updates.isEnabled) {
+      Alert.alert('Updates', 'This copy of DoseDuck can’t download updates.');
+      return;
+    }
+    setCheckingUpdate(true);
+    try {
+      const check = await Updates.checkForUpdateAsync();
+      if (!check.isAvailable) {
+        Alert.alert('You’re up to date', 'You have the newest version of DoseDuck.');
+        return;
+      }
+      await Updates.fetchUpdateAsync();
+      Alert.alert('Update ready', 'DoseDuck will restart to finish updating.', [
+        { text: 'Later', style: 'cancel' },
+        { text: 'Restart now', onPress: () => Updates.reloadAsync().catch(() => {}) },
+      ]);
+    } catch (e) {
+      Alert.alert('Couldn’t check for updates', e instanceof Error ? e.message : String(e));
+    } finally {
+      setCheckingUpdate(false);
+    }
   }
 
   async function signOut() {
@@ -275,9 +304,40 @@ export default function Settings() {
         <Card style={{ paddingVertical: spacing.xs, gap: 0 }}>
           <ListRow icon="account" title={session?.user.email ?? 'Signed in'} detail="Signed in" />
           <Divider />
+          <ListRow icon="key" title="Change password" onPress={() => router.push('/update-password')} />
+          <Divider />
           <ListRow icon="signOut" title="Sign out" destructive onPress={signOut} right={null} />
         </Card>
       </Section>
+
+      <Section title="About">
+        <Card style={{ paddingVertical: spacing.xs, gap: 0 }}>
+          <ListRow
+            icon="info"
+            title={`DoseDuck ${Constants.expoConfig?.version ?? ''}`.trim()}
+            detail={versionDetail()}
+          />
+          <Divider />
+          <ListRow
+            icon="replay"
+            title={checkingUpdate ? 'Checking…' : 'Check for updates'}
+            onPress={checkingUpdate ? undefined : checkForUpdate}
+          />
+        </Card>
+        <AppText variant="caption" muted>
+          DoseDuck reminds and records. It does not give medical advice. Ask your doctor or pharmacist before
+          changing any dose.
+        </AppText>
+      </Section>
     </Screen>
   );
+}
+
+/** Which update is running, so a bug report can say exactly what was installed. */
+function versionDetail(): string {
+  if (!Updates.isEnabled || Updates.isEmbeddedLaunch || !Updates.updateId) return 'Built-in version';
+  const when = Updates.createdAt
+    ? Updates.createdAt.toLocaleDateString([], { day: 'numeric', month: 'short' })
+    : null;
+  return `Update ${Updates.updateId.slice(0, 8)}${when ? ` from ${when}` : ''}`;
 }

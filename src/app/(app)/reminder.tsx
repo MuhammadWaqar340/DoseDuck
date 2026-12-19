@@ -26,7 +26,9 @@ const wait = (ms: number) => new Promise((resolve) => setTimeout(resolve, ms));
  */
 export default function Reminder() {
   const { colors } = useTheme();
-  const params = useLocalSearchParams<{ medicineId: string; scheduleId?: string; scheduledFor: string }>();
+  const params = useLocalSearchParams<{ medicineId: string; scheduleId?: string; scheduledFor: string; test?: string }>();
+  // The Settings test: everything looks and sounds real, but nothing is recorded or snoozed.
+  const isTest = params.test === '1';
   const { medicines, profile, recordDose } = useData();
   const medicine = medicines.find((m) => m.id === params.medicineId);
   const scheduledFor = new Date(params.scheduledFor);
@@ -84,6 +86,12 @@ export default function Reminder() {
     } else {
       setBusy(true);
     }
+    if (isTest) {
+      await wait(taken ? (reduceMotion ? 300 : HAPPY_MS) : 0);
+      close();
+      Alert.alert('That was a test', 'Nothing was recorded. Real reminders look and sound just like this.');
+      return;
+    }
     try {
       // Saved on the phone first (works offline) and synced when it can be.
       // Dosey's happy flap plays meanwhile.
@@ -122,6 +130,11 @@ export default function Reminder() {
       : { hour: scheduledFor.getHours(), minute: scheduledFor.getMinutes() };
     stopVoice();
     setEnding('sleepy');
+    if (isTest) {
+      await wait(reduceMotion ? 300 : SLEEPY_MS);
+      close();
+      return;
+    }
     try {
       await Promise.all([
         snoozeReminder(
@@ -160,7 +173,7 @@ export default function Reminder() {
       <View style={{ flex: 1, alignItems: 'center', justifyContent: 'center', gap: spacing.md }}>
         <ReminderDosey mood={ending ?? waitingMood} size={216} pill={medicine.color} />
         <AppText variant="overline" color="accent" center>
-          {`Time for your medicine · ${time}`}
+          {isTest ? `Test reminder · ${time}` : `Time for your medicine · ${time}`}
         </AppText>
         <AppText variant="display" color="onPond" center accessibilityRole="header">
           {medicineLabel(medicine)}

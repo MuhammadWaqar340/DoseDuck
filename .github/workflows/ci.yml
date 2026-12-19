@@ -19,3 +19,15 @@ jobs:
         run: npm run typecheck
       - name: Lint
         run: npm run lint
+      # Pure logic in src/lib (schedules, streaks, offline answers, plan, Dosey's words),
+      # run straight from the TypeScript with Node's type stripping. See tests/register.mjs.
+      - name: Unit tests
+        run: |
+          for tz in Asia/Karachi UTC America/Los_Angeles; do
+            echo "Time zone $tz"
+            TZ=$tz node --experimental-strip-types --no-warnings --import ./tests/register.mjs --test "tests/**/*.test.mjs"
+          done
+      # Builds the Android JavaScript bundle the same way an over-the-air update does,
+      # so a broken import fails here instead of in an update.
+      - name: Android bundle
+        run: npx expo export --platform android --output-dir /tmp/doseduck-export

@@ -24,7 +24,8 @@ import { VoiceRecorder } from '@/components/voice-recorder';
 import { deleteMedicine, saveMedicine, type ScheduleDraft } from '@/lib/api';
 import type { MedicineForm } from '@/lib/database.types';
 import { FORMS, INSTRUCTION_OPTIONS, reminderMessage } from '@/lib/dosey';
-import { formatScheduleTime, parseTime, toTimeString, WEEKDAYS } from '@/lib/schedule';
+import { requestNotificationPermission } from '@/lib/reminders';
+import { formatScheduleTime, localDateString, parseTime, toTimeString, WEEKDAYS } from '@/lib/schedule';
 import {
   deleteOwnVoice,
   hasOwnVoice,
@@ -52,6 +53,9 @@ export default function MedicineEditor() {
   const [pillCount, setPillCount] = useState(existing?.pill_count?.toString() ?? '');
   const [color, setColor] = useState(existing?.color ?? medicineColors[0]);
   const [active, setActive] = useState(existing?.active ?? true);
+  // Last day of a course (antibiotics, a week of drops). Null means it goes on with no end.
+  const [endDate, setEndDate] = useState<string | null>(existing?.end_date ?? null);
+  const [iosEndPicker, setIosEndPicker] = useState(false);
   const [schedules, setSchedules] = useState<ScheduleDraft[]>(
     existing?.schedules.map((s) => ({ time_of_day: s.time_of_day, weekdays: s.weekdays })) ?? [
       { time_of_day: '08:00:00', weekdays: [] },
@@ -100,6 +104,28 @@ export default function MedicineEditor() {
     }
   }
 
+  /** "2026-12-24" as a Date at local midnight. */
+  const dayFrom = (value: string) => new Date(`${value}T00:00:00`);
+  const startDate = existing?.start_date ?? localDateString(new Date());
+  const firstEndDay = (() => {
+    const today = localDateString(new Date());
+    return startDate > today ? startDate : today;
+  })();
+
+  function pickEndDate() {
+    const value = dayFrom(endDate ?? firstEndDay);
+    if (Platform.OS === 'android') {
+      DateTimePickerAndroid.open({
+        value,
+        mode: 'date',
+        minimumDate: dayFrom(firstEndDay),
+        onValueChange: (_event, date) => setEndDate(localDateString(date)),
+      });
+    } else {
+      setIosEndPicker((open) => !open);
+    }
+  }
+
   function addTime() {
     const last = schedules[schedules.length - 1];
     const next = last ? (parseTime(last.time_of_day).hour + 12) % 24 : 8;
@@ -141,6 +167,7 @@ export default function MedicineEditor() {
     }
     const unique = new Set(schedules.map((s) => s.time_of_day));
     if (unique.size !== schedules.length) return setError('Two reminders have the same time.');
+    if (endDate && endDate < startDate) return setError('The last day can’t be before the first day.');
 
     setSaving(true);
     try {
@@ -155,10 +182,16 @@ export default function MedicineEditor() {
           pill_count: count,
           color,
           active,
+          end_date: endDate,
+          // The phone's own date: the database's default is the server's (UTC) date, which
+          // would hide today's doses for people west of UTC who add a medicine in the evening.
+          ...(existing ? {} : { start_date: startDate }),
         },
         schedules,
       );
       if (pendingVoice) saveRecording(pendingVoice, saved.id);
+      // First medicine: ask for notifications now, when the reason is clear.
+      await requestNotificationPermission().catch(() => false);
       await refresh();
       router.back();
     } catch (e) {
@@ -325,6 +358,43 @@ export default function MedicineEditor() {
           </Card>
         ))}
         <Button title="Add another time" icon="add" variant="secondary" size="sm" onPress={addTime} style={{ alignSelf: 'flex-start' }} />
+      </Section>
+
+      <Section title="How long">
+        <Card style={{ paddingVertical: spacing.xs, gap: 0 }}>
+          <ListRow
+            icon="calendar"
+            title={
+              endDate
+                ? `Until ${dayFrom(endDate).toLocaleDateString([], { day: 'numeric', month: 'long', year: 'numeric' })}`
+                : 'No end date'
+            }
+            detail={endDate ? 'Last day of this course. Change it any time.' : 'For a course, like antibiotics, pick the last day.'}
+            onPress={pickEndDate}
+          />
+        </Card>
+        {Platform.OS === 'ios' && iosEndPicker ? (
+          <DateTimePicker
+            value={dayFrom(endDate ?? firstEndDay)}
+            mode="date"
+            display="inline"
+            minimumDate={dayFrom(firstEndDay)}
+            onValueChange={(_e, date) => setEndDate(localDateString(date))}
+          />
+        ) : null}
+        {endDate ? (
+          <Button
+            title="Remove end date"
+            icon="close"
+            variant="ghost"
+            size="sm"
+            onPress={() => {
+              setEndDate(null);
+              setIosEndPicker(false);
+            }}
+            style={{ alignSelf: 'flex-start' }}
+          />
+        ) : null}
       </Section>
 
       <Section title="Instructions">

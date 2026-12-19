@@ -56,6 +56,11 @@ export function isMedicineActiveOn(medicine: MedicineWithSchedules, date: Date):
   return true;
 }
 
+/** A course with an end date whose last day has passed. */
+export function isCourseOver(medicine: Pick<MedicineWithSchedules, 'end_date'>, now = new Date()): boolean {
+  return Boolean(medicine.end_date && medicine.end_date < localDateString(now));
+}
+
 export function scheduleRunsOn(schedule: Schedule, date: Date): boolean {
   if (schedule.weekdays.length === 0) return true;
   return schedule.weekdays.includes(date.getDay() + 1);
@@ -114,6 +119,40 @@ export function buildDayDoses(
     }
   }
   return doses.sort((a, b) => a.scheduledFor.getTime() - b.scheduledFor.getTime());
+}
+
+/** A reminder time as the editor holds it. */
+export type ScheduleDraft = { time_of_day: string; weekdays: number[] };
+
+/** "08:00" and "08:00:00" are the same time. */
+const sameTime = (a: string, b: string) => a.slice(0, 5) === b.slice(0, 5);
+const sameDays = (a: number[], b: number[]) => {
+  const x = [...a].sort((m, n) => m - n);
+  const y = [...b].sort((m, n) => m - n);
+  return x.length === y.length && x.every((d, i) => d === y[i]);
+};
+
+/**
+ * What to change in the database so a medicine's saved times match the edited list:
+ * times that stay keep their row, only removed rows are deleted and only new times added.
+ */
+export function planScheduleChanges(
+  existing: { id: string; time_of_day: string; weekdays: number[] }[],
+  next: ScheduleDraft[],
+): { update: { id: string; weekdays: number[] }[]; remove: string[]; add: ScheduleDraft[] } {
+  const left = [...existing];
+  const update: { id: string; weekdays: number[] }[] = [];
+  const add: ScheduleDraft[] = [];
+  for (const draft of next) {
+    const i = left.findIndex((e) => sameTime(e.time_of_day, draft.time_of_day));
+    if (i < 0) {
+      add.push(draft);
+      continue;
+    }
+    const [row] = left.splice(i, 1);
+    if (!sameDays(row.weekdays, draft.weekdays)) update.push({ id: row.id, weekdays: draft.weekdays });
+  }
+  return { update, remove: left.map((e) => e.id), add };
 }
 
 export function startOfDay(date: Date): Date {
