@@ -266,6 +266,7 @@ class AlarmActivity : Activity() {
     val a = alarm ?: return
     val e = a.entry
     window.decorView.layoutDirection = if (e.rtl) View.LAYOUT_DIRECTION_RTL else View.LAYOUT_DIRECTION_LTR
+    duck.pillColor = try { Color.parseColor(e.color) } catch (ex: Exception) { Color.parseColor("#FF8A3D") }
     if (shownKey != a.key) {
       shownKey = a.key
       duck.scheduledFor = a.scheduledFor
@@ -324,7 +325,7 @@ class AlarmActivity : Activity() {
     actions.addView(spaced(back, 4))
   }
 
-  /** Taken and Snooze: Dosey bounces happily or goes back to sleep first, then the answer is sent. */
+  /** Taken and Snooze: Dosey flaps happily or nods off first, then the answer is sent. */
   private fun answerAfterDosey(action: String) {
     val a = alarm ?: return
     val started = duck.react(happy = action == AlarmActions.TAKEN) {
