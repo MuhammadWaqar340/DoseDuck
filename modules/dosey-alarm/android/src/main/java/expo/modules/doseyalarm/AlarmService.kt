@@ -387,7 +387,7 @@ class AlarmService : Service() {
         .setStyle(Notification.BigTextStyle().bigText(text))
         .setCategory(Notification.CATEGORY_ALARM)
         .setVisibility(Notification.VISIBILITY_PUBLIC)
-        .setColor(Color.parseColor("#0E7482"))
+        .setColor(Color.parseColor("#1D5CE5"))
         .setOngoing(ongoing)
         .setAutoCancel(!ongoing)
         .setContentIntent(open)

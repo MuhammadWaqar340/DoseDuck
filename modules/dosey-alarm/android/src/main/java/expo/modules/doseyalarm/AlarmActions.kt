@@ -47,10 +47,13 @@ object AlarmActions {
       }
       SNOOZE -> {
         val minutes = AlarmStore.snoozeMinutes(context)
+        // When it rings again the dose is late, so Dosey says the "still waiting" line.
         val snooze = entry.copy(
           id = "snooze:${entry.medicineId}:$scheduledFor",
           onceAt = System.currentTimeMillis() + minutes * 60_000L,
           scheduledFor = scheduledFor,
+          message = entry.lateMessage ?: entry.message,
+          fallbackMessage = entry.lateFallbackMessage ?: entry.fallbackMessage,
         )
         AlarmScheduler.scheduleOnce(context, snooze)
       }
