@@ -12,9 +12,9 @@
  * No React Native imports here, so Node can load it.
  */
 
-/** Who runs DoseDuck and how to reach them. Set by the owner before release. */
-export const DEVELOPER_NAME = '[developer name]';
-export const CONTACT_EMAIL = '[contact email]';
+/** Who runs DoseDuck and how to reach them. */
+export const DEVELOPER_NAME = 'wacky';
+export const CONTACT_EMAIL = 'muhammadwaqarahmed77@gmail.com';
 
 /** Where the web copy is served (GitHub Pages, from docs/ on main). */
 export const PRIVACY_POLICY_URL = 'https://muhammadwaqar340.github.io/DoseDuck/privacy/';
