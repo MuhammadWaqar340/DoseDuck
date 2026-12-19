@@ -23,8 +23,8 @@ const TEAR_BLUE = '#7FD3E6';
 
 /**
  * Dosey's moods on the reminder screen. While a dose waits Dosey goes from
- * waiting hopefully to sad to teary; Snooze settles back to waiting and Taken
- * makes Dosey happy.
+ * waiting hopefully to sad to teary; Snooze sends Dosey back to sleep and
+ * Taken makes Dosey happy.
  * The lock-screen alarm (modules/dosey-alarm DuckView.kt) uses the same moods and times.
  */
 export type ReminderMood = 'hopeful' | 'sad' | 'teary' | 'sleepy' | 'happy';
@@ -41,7 +41,7 @@ const LABEL: Record<ReminderMood, string> = {
   hopeful: 'waiting hopefully for your dose',
   sad: 'sad that the dose is still waiting',
   teary: 'crying because the dose is still waiting',
-  sleepy: 'settling back to wait',
+  sleepy: 'going back to sleep',
   happy: 'bouncing happily',
 };
 
@@ -77,12 +77,12 @@ export function useWaitingMood(scheduledFor: Date): ReminderMood {
   return mood;
 }
 
-/** Which picture shows each mood: Snooze settles back to waiting. */
+/** Which picture shows each mood: Snooze sends Dosey back to sleep. */
 const PICTURE: Record<ReminderMood, keyof typeof DOSEY_PICTURES> = {
   hopeful: 'waiting',
   sad: 'sad',
   teary: 'sad',
-  sleepy: 'waiting',
+  sleepy: 'napping',
   happy: 'happy',
 };
 
@@ -96,7 +96,7 @@ type Props = {
 };
 
 /**
- * Dosey in a little round pond, from the happy, sad and waiting pictures in
+ * Dosey in a little round pond, from the pictures in
  * assets/images/dosey. Every movement runs on the UI thread and stops when
  * the phone asks for reduced motion.
  */

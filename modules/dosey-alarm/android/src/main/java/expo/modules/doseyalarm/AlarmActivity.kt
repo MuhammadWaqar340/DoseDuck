@@ -324,7 +324,7 @@ class AlarmActivity : Activity() {
     actions.addView(spaced(back, 4))
   }
 
-  /** Taken and Snooze: Dosey bounces happily or settles back to wait first, then the answer is sent. */
+  /** Taken and Snooze: Dosey bounces happily or goes back to sleep first, then the answer is sent. */
   private fun answerAfterDosey(action: String) {
     val a = alarm ?: return
     val started = duck.react(happy = action == AlarmActions.TAKEN) {

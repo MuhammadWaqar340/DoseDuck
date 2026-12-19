@@ -18,13 +18,13 @@ import kotlin.math.min
 import kotlin.math.sin
 
 /**
- * Dosey in a little round pond, from the same happy, sad and waiting pictures
- * as src/components/reminder-dosey.tsx (res/drawable-nodpi/dosey_*.png), whose
+ * Dosey in a little round pond, from the same pictures as
+ * src/components/reminder-dosey.tsx (res/drawable-nodpi/dosey_*.png), whose
  * moods and times this matches.
  *
  * While the dose waits Dosey is waiting hopefully, then sad after a minute,
- * then teary after five. [react] plays the happy bounce (Taken) or settles back
- * to waiting (Snooze) before the answer is sent. Movement stops when the phone's
+ * then teary after five. [react] plays the happy bounce (Taken) or Dosey going
+ * back to sleep (Snooze) before the answer is sent. Movement stops when the phone's
  * animations are off.
  */
 class DuckView(context: Context) : View(context) {
@@ -32,7 +32,7 @@ class DuckView(context: Context) : View(context) {
     HOPEFUL("waiting hopefully for your dose"),
     SAD("sad that the dose is still waiting"),
     TEARY("crying because the dose is still waiting"),
-    SLEEPY("settling back to wait"),
+    SLEEPY("going back to sleep"),
     HAPPY("bouncing happily"),
   }
 
@@ -186,7 +186,8 @@ class DuckView(context: Context) : View(context) {
     val res = when (mood) {
       Mood.HAPPY -> R.drawable.dosey_happy
       Mood.SAD, Mood.TEARY -> R.drawable.dosey_sad
-      Mood.HOPEFUL, Mood.SLEEPY -> R.drawable.dosey_waiting
+      Mood.HOPEFUL -> R.drawable.dosey_waiting
+      Mood.SLEEPY -> R.drawable.dosey_napping
     }
 
     canvas.save()

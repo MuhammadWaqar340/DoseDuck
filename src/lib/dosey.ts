@@ -533,7 +533,7 @@ export function moodLine(mood: DuckMood, tone: DoseyTone, duckName: string, user
       strict: 'You are late, and I am getting sicker. Take it now.',
     },
     sleepy: {
-      cheerful: `${duckName} is relaxing. Nothing due right now.`,
+      cheerful: `${duckName} is napping. Nothing due right now.`,
       calm: 'Nothing due right now.',
       strict: 'Nothing due. Stay ready.',
     },

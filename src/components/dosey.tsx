@@ -14,23 +14,24 @@ import Animated, {
 import type { DuckMood } from '@/lib/dosey';
 import { motion } from '@/theme';
 
-/** Dosey's three pictures. Each is a square with Dosey's feet on the same line. */
-export const DOSEY_PICTURES: Record<'happy' | 'sad' | 'waiting', ImageSourcePropType> = {
+/** Dosey's four pictures. Each is a square with Dosey's feet on the same line. */
+export const DOSEY_PICTURES: Record<'happy' | 'sad' | 'waiting' | 'napping', ImageSourcePropType> = {
   happy: require('../../assets/images/dosey/dosey-happy.png'),
   sad: require('../../assets/images/dosey/dosey-sad.png'),
   waiting: require('../../assets/images/dosey/dosey-waiting.png'),
+  napping: require('../../assets/images/dosey/dosey-napping.png'),
 };
 
 export type DoseyPicture = keyof typeof DOSEY_PICTURES;
 
 /**
- * Which picture shows each mood: happy when all is well or nothing is due,
- * waiting while a dose is due (or a refill is), sad once a dose is late.
+ * Which picture shows each mood: napping when nothing is due, happy when all
+ * is well, waiting while a dose is due (or a refill is), sad once a dose is late.
  */
 export const MOOD_PICTURE: Record<DuckMood, DoseyPicture> = {
   happy: 'happy',
   proud: 'happy',
-  sleepy: 'happy',
+  sleepy: 'napping',
   reminding: 'waiting',
   concerned: 'waiting',
   worried: 'sad',
@@ -47,17 +48,17 @@ const MOOD_LABEL: Record<DuckMood, string> = {
   happy: 'happy',
   reminding: 'waiting for your dose',
   worried: 'sad that a dose is late',
-  sleepy: 'relaxing',
+  sleepy: 'napping',
   proud: 'proud',
   concerned: 'concerned',
 };
 
-/** Dosey, from the happy, sad and waiting pictures in assets/images/dosey. */
+/** Dosey, from the pictures in assets/images/dosey. */
 export function Dosey({ mood, size = 140, animate = true }: Props) {
   const reduceMotion = useReducedMotion();
   const bob = useSharedValue(0);
   const urgent = mood === 'reminding';
-  const down = mood === 'worried';
+  const slow = mood === 'worried' || mood === 'sleepy';
 
   useEffect(() => {
     if (!animate || reduceMotion) {
@@ -65,9 +66,9 @@ export function Dosey({ mood, size = 140, animate = true }: Props) {
       bob.value = 0;
       return;
     }
-    // Quick little hops while a dose is due, a slow heavy sway when sad.
-    const amount = (urgent ? 0.05 : down ? 0.015 : 0.025) * size;
-    const duration = urgent ? motion.bobUrgent : down ? motion.bobCalm * 1.6 : motion.bobCalm;
+    // Quick little hops while a dose is due, slow and heavy when sad or napping.
+    const amount = (urgent ? 0.05 : slow ? 0.015 : 0.025) * size;
+    const duration = urgent ? motion.bobUrgent : slow ? motion.bobCalm * 1.6 : motion.bobCalm;
     bob.value = withRepeat(
       withSequence(
         withTiming(-amount, { duration, easing: Easing.inOut(Easing.quad) }),
@@ -76,7 +77,7 @@ export function Dosey({ mood, size = 140, animate = true }: Props) {
       -1,
     );
     return () => cancelAnimation(bob);
-  }, [animate, reduceMotion, urgent, down, size, bob]);
+  }, [animate, reduceMotion, urgent, slow, size, bob]);
 
   const style = useAnimatedStyle(() => ({ transform: [{ translateY: bob.value }] }));
 
