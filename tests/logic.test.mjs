@@ -4,6 +4,7 @@ import { describe, it } from 'node:test';
 
 import {
   buildDayDoses,
+  doseUnits,
   isCourseOver,
   localDateString,
   needsRefill,
@@ -141,7 +142,22 @@ describe('planScheduleChanges', () => {
   });
 });
 
+describe('doseUnits', () => {
+  it('counts whole tablets and capsules, one for anything else', () => {
+    assert.equal(doseUnits({ form: 'tablet', dose_amount: '2' }), 2);
+    assert.equal(doseUnits({ form: 'capsule', dose_amount: ' 3 ' }), 3);
+    assert.equal(doseUnits({ form: 'tablet', dose_amount: '½' }), 1);
+    assert.equal(doseUnits({ form: 'tablet', dose_amount: '0' }), 1);
+    assert.equal(doseUnits({ form: 'syrup', dose_amount: '5' }), 1);
+    assert.equal(doseUnits({ form: 'tablet', dose_amount: '99' }), 20);
+  });
+});
+
 describe('needsRefill', () => {
+  it('counts pills per dose', () => {
+    assert.equal(needsRefill(medicine({ pill_count: 14, dose_amount: '1' })), false);
+    assert.equal(needsRefill(medicine({ pill_count: 14, dose_amount: '2' })), true);
+  });
   it('warns when about a week is left', () => {
     assert.equal(needsRefill(medicine({ pill_count: null })), false);
     assert.equal(needsRefill(medicine({ pill_count: 30 })), false);
@@ -173,6 +189,13 @@ describe('withPendingOps (offline answers)', () => {
     const undo = withPendingOps([log(t, 'taken')], [medicine({ pill_count: 9 })], [op('undo', undefined)], 'u1');
     assert.equal(undo.logs.length, 0);
     assert.equal(undo.medicines[0].pill_count, 10);
+  });
+  it('counts down by the dose amount', () => {
+    const meds = [medicine({ pill_count: 10, dose_amount: '2' })];
+    const taken = withPendingOps([], meds, [op('log', 'taken')], 'u1');
+    assert.equal(taken.medicines[0].pill_count, 8);
+    const back = withPendingOps([], meds, [op('log', 'taken'), op('undo', undefined, 2)], 'u1');
+    assert.equal(back.medicines[0].pill_count, 10);
   });
   it('leaves doses outside the range alone', () => {
     const range = { from: at(2026, 12, 20), to: at(2026, 12, 20, 23, 59) };

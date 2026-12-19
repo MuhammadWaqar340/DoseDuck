@@ -26,6 +26,7 @@ import { DoseyAlarm, hasDoseyAlarm, setNativeReporting, testNativeAlarm } from '
 import { forgetDeviceKey } from '@/lib/flock';
 import { clearUserCache } from '@/lib/offline-cache';
 import { flushOutbox } from '@/lib/outbox';
+import { deleteOwnVoice } from '@/lib/voice';
 import { unregisterFamilyAlerts } from '@/lib/push';
 import { LANGUAGES, TONE_ICONS, TONES, VOICE_MODES } from '@/lib/dosey';
 import { formatTrialEnd, hasFullAccess, isPurchased } from '@/lib/plan';
@@ -51,6 +52,7 @@ export default function Settings() {
   const { session } = useAuth();
   const { profile, updateProfile, medicines, resyncReminders } = useData();
   const [checkingUpdate, setCheckingUpdate] = useState(false);
+  const [deleting, setDeleting] = useState(false);
   const [editedName, setDuckName] = useState<string | null>(null);
   const duckName = editedName ?? profile?.duck_name ?? 'Dosey';
   const [editedUserName, setUserName] = useState<string | null>(null);
@@ -141,7 +143,8 @@ export default function Settings() {
     }
   }
 
-  async function signOut() {
+  /** Nothing about this account stays on the phone, except answers still waiting to sync. */
+  async function cleanUpThisPhone(flush: boolean) {
     await Notifications.cancelAllScheduledNotificationsAsync();
     await DoseyAlarm?.cancelAll();
     setNativeReporting(null);
@@ -149,14 +152,46 @@ export default function Settings() {
     await Promise.all([forgetDeviceKey(), unregisterFamilyAlerts()]).catch((e) =>
       console.warn('Sign-out cleanup failed', e),
     );
-    // Nothing about this account stays on the phone, except answers still waiting to sync.
     if (profile) {
-      await flushOutbox(profile.id).catch(() => {});
+      if (flush) await flushOutbox(profile.id).catch(() => {});
       await clearUserCache(profile.id).catch((e) => console.warn('Could not clear the offline cache', e));
     }
+  }
+
+  async function signOut() {
+    await cleanUpThisPhone(true);
     const { error } = await supabase.auth.signOut();
     // Offline, the session can't be revoked on the server; sign out of this phone anyway.
     if (error) await supabase.auth.signOut({ scope: 'local' });
+  }
+
+  function confirmDeleteAccount() {
+    Alert.alert(
+      'Delete your account?',
+      'This removes your medicines, history, voice recordings and family links for good. It can’t be undone. If you bought DoseDuck, you can restore it later on a new account with the same Google account.',
+      [
+        { text: 'Cancel', style: 'cancel' },
+        { text: 'Delete account', style: 'destructive', onPress: deleteAccount },
+      ],
+    );
+  }
+
+  async function deleteAccount() {
+    setDeleting(true);
+    try {
+      // Before the account goes: these calls need the session.
+      await cleanUpThisPhone(false);
+      const { error } = await supabase.rpc('delete_my_account');
+      if (error) throw new Error(error.message);
+      medicines.forEach((m) => deleteOwnVoice(m.id));
+      await supabase.auth.signOut({ scope: 'local' });
+    } catch (e) {
+      // Put this phone's reminders back, since the account is still there.
+      await resyncReminders().catch(() => {});
+      Alert.alert('Could not delete your account', e instanceof Error ? e.message : String(e));
+    } finally {
+      setDeleting(false);
+    }
   }
 
   return (
@@ -308,6 +343,15 @@ export default function Settings() {
           <Divider />
           <ListRow icon="signOut" title="Sign out" destructive onPress={signOut} right={null} />
         </Card>
+        <Button
+          title="Delete account"
+          icon="delete"
+          variant="ghost"
+          size="sm"
+          loading={deleting}
+          onPress={confirmDeleteAccount}
+          style={{ alignSelf: 'flex-start' }}
+        />
       </Section>
 
       <Section title="About">

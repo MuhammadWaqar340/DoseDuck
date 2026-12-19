@@ -9,7 +9,8 @@ Android first; iOS uses the same code.
 ## What works in this first milestone
 
 - Email sign-up, sign-in and password reset (Supabase Auth, email confirmation links open the app).
-- Add, edit, pause and delete medicines: name, strength, dose, form, instructions, pill count, colour.
+- Add, edit, pause and delete medicines: name, strength, dose, form, instructions, pill count, colour,
+  and an optional last day for a course. Pill counts go down by the dose ("2" tablets count 2).
 - Several reminder times per medicine, every day or chosen weekdays.
 - Reminders scheduled on the phone (work offline, with the app closed). On Android they use
   exact alarm-clock delivery and a high-priority channel.
@@ -109,7 +110,20 @@ Limits: adding, editing or deleting medicines, changing settings and flock chang
 connection. History months that were never opened online can't be shown offline. The first
 sign-in needs a connection. The web build keeps no offline copy of the session.
 
-Coming next: iOS AlarmKit alarm and iPhone purchases, history and streaks.
+History, streaks and Dosey's pond are in the app (History opens from the streak on the Today screen).
+Settings also has Change password, Delete account (removes the account and all its data),
+the running version and Check for updates.
+
+## Tests
+
+`.github/workflows/ci.yml` runs type-check, lint, unit tests and an Android bundle on every pull request.
+The unit tests in `tests/` cover the pure logic in `src/lib` and run with Node 22, no extra packages:
+
+```bash
+node --experimental-strip-types --no-warnings --import ./tests/register.mjs --test "tests/**/*.test.mjs"
+```
+
+Coming next: iOS AlarmKit alarm and iPhone purchases.
 
 ## Run it
 

@@ -39,6 +39,8 @@ export function VoiceRecorder({ hasRecording, onRecorded, onPlay, onDelete }: Pr
       await setAudioModeAsync({ allowsRecording: true, playsInSilentMode: true });
       await recorder.prepareToRecordAsync();
       recorder.record();
+    } catch (e) {
+      Alert.alert('Couldn’t start recording', e instanceof Error ? e.message : String(e));
     } finally {
       setStarting(false);
     }
