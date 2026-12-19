@@ -2,7 +2,7 @@ import { requireOptionalNativeModule } from 'expo';
 import { Platform } from 'react-native';
 
 import type { DoseLog, DuckLanguage, MedicineWithSchedules, Profile } from '@/lib/database.types';
-import { FORMS, LANGUAGES, medicineLabel, reminderMessage, reminderTitle, type ReminderStage } from '@/lib/dosey';
+import { FORMS, LANGUAGES, medicineLabel, reminderMessage, reminderTitle, takenMessage, type ReminderStage } from '@/lib/dosey';
 import { formatTime, parseTime } from '@/lib/schedule';
 import { hasOwnVoice, voiceFile } from '@/lib/voice';
 
@@ -68,6 +68,12 @@ type AlarmEntry = {
   test: boolean;
   onceAt: number | null;
   scheduledFor: number | null;
+  /** Said when the dose is still waiting: a snooze from the lock screen rings with this. */
+  lateMessage: string;
+  lateFallbackMessage: string;
+  /** Dosey's thank-you after Taken on the lock screen. */
+  takenMessage: string;
+  takenFallbackMessage: string;
 };
 
 const LABELS: Record<DuckLanguage, Record<string, string>> = {
@@ -101,6 +107,8 @@ function buildEntry(
   const lang = LANGUAGES.find((l) => l.value === profile.language) ?? LANGUAGES[0];
   const form = FORMS.find((f) => f.value === medicine.form);
   const ownVoice = profile.voice_mode === 'own_first' && hasOwnVoice(medicine.id);
+  const late = { ...words, stage: 'late' as const };
+  const thanks = { tone: profile.tone, duckName: profile.duck_name, userName: profile.display_name };
   return {
     medicineId: medicine.id,
     hour,
@@ -121,6 +129,10 @@ function buildEntry(
     test: false,
     onceAt: null,
     scheduledFor: null,
+    lateMessage: reminderMessage({ ...late, language: profile.language }),
+    lateFallbackMessage: reminderMessage({ ...late, language: 'en' }),
+    takenMessage: takenMessage({ ...thanks, language: profile.language }),
+    takenFallbackMessage: takenMessage({ ...thanks, language: 'en' }),
     ...extra,
   };
 }

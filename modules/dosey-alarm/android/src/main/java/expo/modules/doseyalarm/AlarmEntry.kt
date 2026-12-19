@@ -37,6 +37,12 @@ data class AlarmEntry(
   val onceAt: Long?,
   /** For one-off entries: the dose time it belongs to (epoch ms). */
   val scheduledFor: Long?,
+  /** What Dosey says when the dose is still waiting (used for a snooze from the lock screen). */
+  val lateMessage: String? = null,
+  val lateFallbackMessage: String? = null,
+  /** Dosey's thank-you after Taken on the lock screen. */
+  val takenMessage: String? = null,
+  val takenFallbackMessage: String? = null,
 ) {
   val isOneOff: Boolean get() = onceAt != null
 
@@ -62,6 +68,10 @@ data class AlarmEntry(
     put("test", test)
     put("onceAt", onceAt ?: JSONObject.NULL)
     put("scheduledFor", scheduledFor ?: JSONObject.NULL)
+    put("lateMessage", lateMessage ?: JSONObject.NULL)
+    put("lateFallbackMessage", lateFallbackMessage ?: JSONObject.NULL)
+    put("takenMessage", takenMessage ?: JSONObject.NULL)
+    put("takenFallbackMessage", takenFallbackMessage ?: JSONObject.NULL)
   }
 
   /** The next time this entry should ring, strictly after [after], or null if it never will. */
@@ -112,6 +122,10 @@ data class AlarmEntry(
         test = o.optBoolean("test", false),
         onceAt = if (o.isNull("onceAt")) null else o.optLong("onceAt"),
         scheduledFor = if (o.isNull("scheduledFor")) null else o.optLong("scheduledFor"),
+        lateMessage = o.optStringOrNull("lateMessage"),
+        lateFallbackMessage = o.optStringOrNull("lateFallbackMessage"),
+        takenMessage = o.optStringOrNull("takenMessage"),
+        takenFallbackMessage = o.optStringOrNull("takenFallbackMessage"),
       )
     }
 

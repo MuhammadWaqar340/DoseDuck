@@ -96,7 +96,7 @@ class AlarmActivity : Activity() {
     }
     window.addFlags(WindowManager.LayoutParams.FLAG_KEEP_SCREEN_ON)
     window.statusBarColor = POND
-    window.navigationBarColor = POND
+    window.navigationBarColor = POND_2
   }
 
   private fun dp(v: Int): Int =
@@ -207,7 +207,8 @@ class AlarmActivity : Activity() {
   private fun buildLayout() {
     val root = LinearLayout(this).apply {
       orientation = LinearLayout.VERTICAL
-      setBackgroundColor(POND)
+      // The royal pond: navy to royal blue, like the app's reminder screen.
+      background = GradientDrawable(GradientDrawable.Orientation.TL_BR, intArrayOf(POND, POND_2))
       setPadding(dp(24), dp(32), dp(24), dp(24))
       gravity = Gravity.CENTER_HORIZONTAL
     }
@@ -331,7 +332,14 @@ class AlarmActivity : Activity() {
       // Only if the same dose is still on screen.
       if (alarm?.key == a.key) answer(action)
     }
-    if (started) AlarmService.instance?.stopSpeech()
+    if (started) {
+      AlarmService.instance?.stopSpeech()
+      // Taken: Dosey says thank you, as in the app (not for tests or quiet reminders).
+      val e = a.entry
+      if (action == AlarmActions.TAKEN && !e.silent && !e.test && e.takenMessage != null) {
+        ThanksVoice.say(this, e.takenMessage, e.takenFallbackMessage ?: e.takenMessage, e.speechLanguage)
+      }
+    }
   }
 
   private fun answer(action: String, reason: String? = null) {
@@ -342,9 +350,10 @@ class AlarmActivity : Activity() {
   }
 
   companion object {
-    // Same values as src/theme/colors.ts.
-    private val POND = Color.parseColor("#0B5F6B")
-    private val ON_POND_MUTED = Color.parseColor("#CDEBEE")
+    // Same values as src/theme/colors.ts (Royal Gradient, light): pond, pond2, onPondMuted.
+    private val POND = Color.parseColor("#11307F")
+    private val POND_2 = Color.parseColor("#1B55D6")
+    private val ON_POND_MUTED = Color.parseColor("#E2EAFF")
     private val ACCENT = Color.parseColor("#FFC93C")
     private val ACCENT_PRESSED = Color.parseColor("#F5B312")
     private val INK = Color.parseColor("#17252C")
