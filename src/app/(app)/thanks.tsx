@@ -89,7 +89,7 @@ export default function Thanks() {
             justifyContent: 'center',
             marginBottom: spacing.sm,
           }}>
-          <Dosey mood="proud" size={172} pill={medicine?.color} />
+          <Dosey mood="proud" size={172} />
         </View>
         <AppText variant="display" color="onPond" center>
           Well done!

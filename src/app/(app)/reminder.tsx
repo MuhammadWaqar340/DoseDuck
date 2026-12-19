@@ -171,7 +171,7 @@ export default function Reminder() {
     <SafeAreaView style={{ flex: 1, backgroundColor: colors.pond, paddingHorizontal: spacing.xl }}>
       <PondGradient />
       <View style={{ flex: 1, alignItems: 'center', justifyContent: 'center', gap: spacing.md }}>
-        <ReminderDosey mood={ending ?? waitingMood} size={216} pill={medicine.color} />
+        <ReminderDosey mood={ending ?? waitingMood} size={216} />
         <AppText variant="overline" color="accent" center>
           {isTest ? `Test reminder · ${time}` : `Time for your medicine · ${time}`}
         </AppText>

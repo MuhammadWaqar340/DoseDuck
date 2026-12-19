@@ -5,7 +5,7 @@ import { Dosey } from '@/components/dosey';
 import { Screen } from '@/components/screen';
 import { AppText, Card, Divider, Icon } from '@/components/ui';
 import { POND_REWARDS, useStreak } from '@/lib/history';
-import { medicineColors, radius, spacing, useTheme } from '@/theme';
+import { radius, spacing, useTheme } from '@/theme';
 
 /**
  * Dosey's pond grows with the best streak so far. Nothing is ever taken away
@@ -60,10 +60,10 @@ export default function Pond() {
         {has(7) ? (
           <>
             <View style={{ position: 'absolute', right: 34, top: 150 }}>
-              <Dosey mood="happy" size={48} pill={medicineColors[1]} />
+              <Dosey mood="happy" size={48} />
             </View>
             <View style={{ position: 'absolute', left: 26, top: 160 }}>
-              <Dosey mood="sleepy" size={44} pill={medicineColors[6]} />
+              <Dosey mood="sleepy" size={44} />
             </View>
           </>
         ) : null}
