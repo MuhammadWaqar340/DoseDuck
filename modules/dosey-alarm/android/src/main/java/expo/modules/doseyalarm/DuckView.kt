@@ -264,8 +264,8 @@ class DuckView(context: Context) : View(context) {
     private val SWEAT = Color.parseColor("#7FD3E6")
 
     /** Where the tear starts on the sad picture, as parts of its size, and how far it rolls. */
-    private const val TEAR_X = 0.335f
-    private const val TEAR_Y = 0.425f
+    private const val TEAR_X = 0.3f
+    private const val TEAR_Y = 0.4f
     private const val TEAR_FALL = 0.08f
 
     /** Splash drops: sideways offset and height, as parts of the pond's size. */
