@@ -17,7 +17,7 @@ export function Chip({
   onPress: () => void;
   icon?: IconName;
 }) {
-  const { colors } = useTheme();
+  const { colors, shadows } = useTheme();
   const fg = selected ? colors.onPrimarySoft : colors.text;
   return (
     <Pressable
@@ -31,6 +31,7 @@ export function Chip({
         borderWidth: 1.5,
         borderColor: selected ? colors.primary : colors.border,
         backgroundColor: selected ? colors.primarySoft : pressed ? colors.surfaceSunken : colors.surface,
+        boxShadow: pressed ? undefined : shadows.soft,
         flexDirection: 'row',
         alignItems: 'center',
         gap: spacing.xs + 2,
@@ -63,7 +64,7 @@ export function DayToggle({
   selected: boolean;
   onPress: () => void;
 }) {
-  const { colors } = useTheme();
+  const { colors, shadows } = useTheme();
   return (
     <Pressable
       accessibilityRole="checkbox"
@@ -78,6 +79,7 @@ export function DayToggle({
         alignItems: 'center',
         justifyContent: 'center',
         backgroundColor: selected ? colors.primary : colors.surfaceSunken,
+        boxShadow: selected ? shadows.buttonQuiet : undefined,
       }}>
       <AppText variant="label" style={{ color: selected ? colors.onPrimary : colors.textMuted }}>
         {label}
@@ -100,7 +102,7 @@ export function ChoiceRow({
   onPress: () => void;
   icon?: IconName;
 }) {
-  const { colors } = useTheme();
+  const { colors, shadows } = useTheme();
   return (
     <Pressable
       accessibilityRole="radio"
@@ -111,11 +113,14 @@ export function ChoiceRow({
         alignItems: 'center',
         gap: spacing.md,
         padding: spacing.md,
-        borderRadius: radius.md,
+        paddingHorizontal: spacing.lg,
+        borderRadius: radius.lg,
         borderCurve: 'continuous',
         borderWidth: 1.5,
         borderColor: selected ? colors.primary : colors.border,
         backgroundColor: selected ? colors.primarySoft : pressed ? colors.surfaceSunken : colors.surface,
+        boxShadow: pressed ? undefined : shadows.soft,
+        transform: [{ scale: pressed ? 0.99 : 1 }],
       })}>
       {icon ? <Icon name={icon} size={24} color={selected ? colors.primary : colors.textMuted} /> : null}
       <View style={{ flex: 1 }}>

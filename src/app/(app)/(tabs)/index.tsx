@@ -46,7 +46,7 @@ function pickMood(doses: TodayDose[], lowStock: boolean): DuckMood {
 }
 
 export default function Today() {
-  const { colors } = useTheme();
+  const { colors, shadows } = useTheme();
   const { profile, medicines, todayLogs, refresh, isLoading, error, recordDose, undoDose } = useData();
   useWelcomeOnce();
   const [now, setNow] = useState(() => new Date());
@@ -110,33 +110,36 @@ export default function Today() {
         {medicines.length > 0 ? <StreakChip /> : null}
       </View>
 
-      <View
-        style={{
-          backgroundColor: colors.pond,
-          borderRadius: radius.xl,
-          borderCurve: 'continuous',
-          overflow: 'hidden',
-          padding: spacing.lg,
-          flexDirection: 'row',
-          alignItems: 'center',
-          gap: spacing.md,
-        }}>
-        <PondGradient />
-        <Dosey mood={mood} size={104} />
-        <View style={{ flex: 1, gap: spacing.xs }}>
-          <AppText variant="subtitle" color="onPond">
-            {moodLine(mood, profile?.tone ?? 'cheerful', duckName, profile?.display_name)}
-          </AppText>
-          {doses.length > 0 ? (
-            <>
-              <AppText variant="caption" color="onPondMuted">
-                {takenCount} of {doses.length} doses taken today
-              </AppText>
-              <View style={{ marginTop: spacing.xs }}>
-                <ProgressBar value={takenCount / doses.length} track="rgba(255, 255, 255, 0.2)" fill={colors.accent} />
-              </View>
-            </>
-          ) : null}
+      {/* The shadow sits on an outer layer: the inner one clips the gradient to the round corners. */}
+      <View style={{ borderRadius: radius.xl, borderCurve: 'continuous', backgroundColor: colors.pond, boxShadow: shadows.hero }}>
+        <View
+          style={{
+            backgroundColor: colors.pond,
+            borderRadius: radius.xl,
+            borderCurve: 'continuous',
+            overflow: 'hidden',
+            padding: spacing.lg,
+            flexDirection: 'row',
+            alignItems: 'center',
+            gap: spacing.md,
+          }}>
+          <PondGradient />
+          <Dosey mood={mood} size={104} />
+          <View style={{ flex: 1, gap: spacing.xs }}>
+            <AppText variant="subtitle" color="onPond">
+              {moodLine(mood, profile?.tone ?? 'cheerful', duckName, profile?.display_name)}
+            </AppText>
+            {doses.length > 0 ? (
+              <>
+                <AppText variant="caption" color="onPondMuted">
+                  {takenCount} of {doses.length} doses taken today
+                </AppText>
+                <View style={{ marginTop: spacing.xs }}>
+                  <ProgressBar value={takenCount / doses.length} track="rgba(255, 255, 255, 0.2)" fill={colors.accent} />
+                </View>
+              </>
+            ) : null}
+          </View>
         </View>
       </View>
 
@@ -291,7 +294,7 @@ function DoseCard({
 
 /** Streak count that opens History. Shows a calendar until there is a streak. */
 function StreakChip() {
-  const { colors } = useTheme();
+  const { colors, shadows } = useTheme();
   const { current } = useStreak();
   return (
     <Pressable
@@ -306,9 +309,10 @@ function StreakChip() {
         minHeight: 44,
         paddingHorizontal: spacing.md,
         borderRadius: radius.full,
-        backgroundColor: pressed ? colors.surfaceSunken : colors.surfaceAlt,
+        backgroundColor: pressed ? colors.surfaceSunken : colors.surface,
         borderWidth: 1,
-        borderColor: colors.border,
+        borderColor: shadows.edge,
+        boxShadow: pressed ? undefined : shadows.soft,
       })}>
       <Icon name={current > 0 ? 'streak' : 'calendar'} size={20} color={current > 0 ? colors.warning : colors.primary} />
       <AppText variant="label">{current > 0 ? current : 'History'}</AppText>

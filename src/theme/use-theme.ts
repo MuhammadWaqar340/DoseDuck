@@ -2,12 +2,12 @@ import { useColorScheme } from 'react-native';
 
 import { palette, type ThemeColors } from './colors';
 import { useThemePreference } from './theme-preference';
-import { shadows } from './tokens';
+import { shadows, type Shadows } from './tokens';
 
 export type Theme = {
   scheme: 'light' | 'dark';
   colors: ThemeColors;
-  shadows: { card: string; raised: string };
+  shadows: Shadows;
 };
 
 /**

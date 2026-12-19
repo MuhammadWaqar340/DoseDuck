@@ -22,16 +22,19 @@ function TabIcon({ name, focused, color }: { name: IconName; focused: boolean; c
 }
 
 export default function TabsLayout() {
-  const { colors } = useTheme();
+  const { colors, shadows } = useTheme();
   return (
     <Tabs
       screenOptions={{
         headerShown: false,
         tabBarActiveTintColor: colors.primary,
         tabBarInactiveTintColor: colors.textMuted,
+        // The bar floats over the page on a soft upward shadow instead of a hard line.
         tabBarStyle: {
           backgroundColor: colors.surface,
-          borderTopColor: colors.border,
+          borderTopWidth: 0,
+          elevation: 0,
+          boxShadow: shadows.bar,
         },
         tabBarLabelStyle: { fontFamily, fontWeight: '700', fontSize: 12.5, marginTop: 2 },
         sceneStyle: { backgroundColor: colors.background },
