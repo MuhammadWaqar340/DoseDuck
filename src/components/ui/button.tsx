@@ -1,6 +1,6 @@
 import { ActivityIndicator, Pressable, View, type StyleProp, type ViewStyle } from 'react-native';
 
-import { radius, spacing, touch, useTheme, type ColorName } from '@/theme';
+import { radius, spacing, touch, useTheme, type ColorName, type Shadows } from '@/theme';
 
 import { Icon, type IconName } from './icon';
 import { AppText } from './text';
@@ -29,6 +29,22 @@ const VARIANTS: Record<
   // Quiet bordered button on the pond, e.g. Snooze and Skip next to the yellow Taken button.
   outlineOnPond: { bg: 'transparent', pressed: 'glass', fg: 'onPond', border: 'glassLine' },
   ghostOnPond: { bg: 'transparent', pressed: 'transparent', fg: 'onPond' },
+};
+
+/**
+ * Which shadow each variant casts. Filled buttons lift off the page (primary and
+ * yellow ones with a soft glow of their own colour); see-through ones stay flat,
+ * because a shadow would only show as a ring around them.
+ */
+const LIFT: Record<ButtonVariant, keyof Shadows | null> = {
+  primary: 'button',
+  accent: 'buttonAccent',
+  secondary: 'buttonQuiet',
+  danger: 'buttonQuiet',
+  ghost: null,
+  onPond: null,
+  outlineOnPond: null,
+  ghostOnPond: null,
 };
 
 const SIZES: Record<ButtonSize, { height: number; pad: number; icon: number; text: 'button' | 'buttonSmall' }> = {
@@ -64,9 +80,13 @@ export function Button({
   style,
   fit,
 }: ButtonProps) {
-  const { colors } = useTheme();
+  const { colors, shadows } = useTheme();
   const v = VARIANTS[variant];
   const s = SIZES[size];
+  const lift = LIFT[variant];
+  // Pressing settles the button closer to the page; disabled buttons sit flat.
+  const shadowFor = (pressed: boolean) =>
+    !lift || disabled ? undefined : pressed ? shadows.buttonQuiet : shadows[lift];
   const fill = (key: (typeof v)['bg'] | (typeof v)['pressed']) =>
     key === 'transparent'
       ? 'transparent'
@@ -94,6 +114,7 @@ export function Button({
           borderColor: v.border === 'glassLine' ? 'rgba(255, 255, 255, 0.45)' : v.border ? colors[v.border] : undefined,
           alignItems: 'center',
           justifyContent: 'center',
+          boxShadow: shadowFor(pressed),
           opacity: disabled ? 0.45 : pressed && (variant === 'ghost' || variant === 'ghostOnPond') ? 0.6 : 1,
           transform: [{ scale: pressed && !disabled ? 0.98 : 1 }],
         },
@@ -132,7 +153,7 @@ export function IconButton({
   variant?: 'secondary' | 'primary' | 'danger';
   disabled?: boolean;
 }) {
-  const { colors } = useTheme();
+  const { colors, shadows } = useTheme();
   const v = VARIANTS[variant];
   return (
     <Pressable
@@ -148,7 +169,9 @@ export function IconButton({
         alignItems: 'center',
         justifyContent: 'center',
         backgroundColor: colors[(pressed ? v.pressed : v.bg) as ColorName],
+        boxShadow: disabled || pressed ? undefined : shadows.buttonQuiet,
         opacity: disabled ? 0.45 : 1,
+        transform: [{ scale: pressed && !disabled ? 0.96 : 1 }],
       })}>
       <Icon name={icon} size={22} color={colors[v.fg]} />
     </Pressable>

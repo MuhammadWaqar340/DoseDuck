@@ -15,7 +15,7 @@ export function Screen({
   contentContainerStyle,
   ...rest
 }: ScrollViewProps & { children: ReactNode; edges?: Edge[]; footer?: ReactNode }) {
-  const { colors } = useTheme();
+  const { colors, shadows } = useTheme();
   return (
     <SafeAreaView style={{ flex: 1, backgroundColor: colors.background }} edges={edges}>
       <KeyboardAvoidingView style={{ flex: 1 }} behavior={Platform.OS === 'ios' ? 'padding' : undefined}>
@@ -35,9 +35,8 @@ export function Screen({
               paddingHorizontal: spacing.screen,
               paddingTop: spacing.md,
               paddingBottom: spacing.lg,
-              borderTopWidth: 1,
-              borderTopColor: colors.border,
               backgroundColor: colors.background,
+              boxShadow: shadows.bar,
               gap: spacing.sm,
             }}>
             {footer}

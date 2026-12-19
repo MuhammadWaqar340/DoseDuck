@@ -7,6 +7,6 @@ export {
   useThemePreferenceReady,
   type ThemePreference,
 } from './theme-preference';
-export { motion, radius, shadows, spacing, touch } from './tokens';
+export { motion, radius, shadows, spacing, touch, type Shadows } from './tokens';
 export { fontFamily, type, type TypeVariant } from './typography';
 export { useTheme, type Theme } from './use-theme';

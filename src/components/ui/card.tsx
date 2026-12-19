@@ -6,7 +6,10 @@ import { radius, spacing, useTheme, type ColorName } from '@/theme';
 import { Icon, type IconName } from './icon';
 import { AppText } from './text';
 
-/** The one surface for grouped content. */
+/**
+ * The one surface for grouped content: an elevated card. The shadow does the work
+ * of separating it from the page, so the border is only a faint hairline.
+ */
 export function Card({ style, ...rest }: ViewProps) {
   const { colors, shadows } = useTheme();
   return (
@@ -17,7 +20,7 @@ export function Card({ style, ...rest }: ViewProps) {
           borderRadius: radius.lg,
           borderCurve: 'continuous',
           borderWidth: 1,
-          borderColor: colors.border,
+          borderColor: shadows.edge,
           padding: spacing.lg,
           gap: spacing.md,
           boxShadow: shadows.card,
@@ -82,7 +85,7 @@ export function Banner({
   action?: ReactNode;
   style?: StyleProp<ViewStyle>;
 }) {
-  const { colors } = useTheme();
+  const { colors, shadows } = useTheme();
   const t = TONES[tone];
   return (
     <View
@@ -95,6 +98,7 @@ export function Banner({
           flexDirection: 'row',
           gap: spacing.md,
           alignItems: 'flex-start',
+          boxShadow: shadows.soft,
         },
         style,
       ]}>
