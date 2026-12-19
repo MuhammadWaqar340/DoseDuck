@@ -8,11 +8,13 @@ import { useEffect, useState } from 'react';
 import { Platform } from 'react-native';
 
 import { configureNotifications } from '@/lib/reminders';
+import { loadVoiceStyle } from '@/lib/voice-style';
 import { AuthProvider, useAuth } from '@/providers/auth-provider';
 import { fontFamily, loadThemePreference, useTheme, useThemePreferenceReady } from '@/theme';
 
 SplashScreen.preventAutoHideAsync();
 loadThemePreference();
+loadVoiceStyle();
 
 /** Android draws icons from the Material Symbols font: load it before the first screen. */
 function useIconFont() {
