@@ -44,6 +44,7 @@ export default function AppLayout() {
         <Stack.Screen name="welcome" options={{ headerShown: false, gestureEnabled: false }} />
         <Stack.Screen name="unlock" options={{ headerShown: false, presentation: 'modal' }} />
         <Stack.Screen name="update-password" options={{ title: 'New password' }} />
+        <Stack.Screen name="privacy" options={{ title: 'Privacy policy' }} />
       </Stack>
     </DataProvider>
   );

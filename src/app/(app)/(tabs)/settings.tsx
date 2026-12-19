@@ -367,6 +367,8 @@ export default function Settings() {
             title={checkingUpdate ? 'Checking…' : 'Check for updates'}
             onPress={checkingUpdate ? undefined : checkForUpdate}
           />
+          <Divider />
+          <ListRow icon="lock" title="Privacy policy" onPress={() => router.push('/privacy')} />
         </Card>
         <AppText variant="caption" muted>
           DoseDuck reminds and records. It does not give medical advice. Ask your doctor or pharmacist before
