@@ -43,6 +43,9 @@ data class AlarmEntry(
   /** Dosey's thank-you after Taken on the lock screen. */
   val takenMessage: String? = null,
   val takenFallbackMessage: String? = null,
+  /** Text-to-speech tuning from Settings (duck voice by default). Recordings are never tuned. */
+  val voicePitch: Float = DUCK_PITCH,
+  val voiceRate: Float = DUCK_RATE,
 ) {
   val isOneOff: Boolean get() = onceAt != null
 
@@ -72,6 +75,8 @@ data class AlarmEntry(
     put("lateFallbackMessage", lateFallbackMessage ?: JSONObject.NULL)
     put("takenMessage", takenMessage ?: JSONObject.NULL)
     put("takenFallbackMessage", takenFallbackMessage ?: JSONObject.NULL)
+    put("voicePitch", voicePitch.toDouble())
+    put("voiceRate", voiceRate.toDouble())
   }
 
   /** The next time this entry should ring, strictly after [after], or null if it never will. */
@@ -98,6 +103,10 @@ data class AlarmEntry(
   }
 
   companion object {
+    /** Dosey's duck voice; keep in step with VOICE_TUNING in src/lib/voice-style.ts. */
+    const val DUCK_PITCH = 1.6f
+    const val DUCK_RATE = 1.05f
+
     fun fromJson(o: JSONObject): AlarmEntry {
       val days = o.optJSONArray("weekdays") ?: JSONArray()
       return AlarmEntry(
@@ -126,6 +135,8 @@ data class AlarmEntry(
         lateFallbackMessage = o.optStringOrNull("lateFallbackMessage"),
         takenMessage = o.optStringOrNull("takenMessage"),
         takenFallbackMessage = o.optStringOrNull("takenFallbackMessage"),
+        voicePitch = o.optDouble("voicePitch", DUCK_PITCH.toDouble()).toFloat().coerceIn(0.5f, 2f),
+        voiceRate = o.optDouble("voiceRate", DUCK_RATE.toDouble()).toFloat().coerceIn(0.5f, 2f),
       )
     }
 

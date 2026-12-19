@@ -12,7 +12,7 @@ import java.util.Locale
 object ThanksVoice {
   private var engine: TextToSpeech? = null
 
-  fun say(context: Context, text: String, fallback: String, language: String) {
+  fun say(context: Context, text: String, fallback: String, language: String, pitch: Float, rate: Float) {
     stop()
     val holder = arrayOfNulls<TextToSpeech>(1)
     val tts = TextToSpeech(context.applicationContext) init@{ status ->
@@ -28,9 +28,9 @@ object ThanksVoice {
         e.setLanguage(Locale.US)
         fallback
       }
-      // Same duck-like voice as the reminder.
-      e.setPitch(1.35f)
-      e.setSpeechRate(0.95f)
+      // Same tuned voice as the reminder.
+      e.setPitch(pitch)
+      e.setSpeechRate(rate)
       e.setOnUtteranceProgressListener(object : UtteranceProgressListener() {
         override fun onStart(utteranceId: String?) {}
         override fun onDone(utteranceId: String?) = release(e)
