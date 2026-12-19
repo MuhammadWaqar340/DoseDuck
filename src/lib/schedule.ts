@@ -167,14 +167,26 @@ export function endOfDay(date: Date): Date {
   return d;
 }
 
+/**
+ * How many pills one dose uses: "2" tablets or capsules count down by 2. Other forms and
+ * amounts that aren't a whole number count one per dose. Same rule as private.dose_units
+ * in the database, which keeps the real count.
+ */
+export function doseUnits(medicine: Pick<MedicineWithSchedules, 'form' | 'dose_amount'>): number {
+  const amount = (medicine.dose_amount ?? '').trim();
+  if ((medicine.form === 'tablet' || medicine.form === 'capsule') && /^[0-9]{1,2}$/.test(amount)) {
+    return Math.max(1, Math.min(20, Number(amount)));
+  }
+  return 1;
+}
+
+/** About `refill_threshold` days of pills left (a week by default). */
 export function needsRefill(medicine: MedicineWithSchedules): boolean {
   if (medicine.pill_count == null) return false;
-  const perDay = Math.max(
-    1,
-    medicine.schedules.reduce(
-      (sum, s) => sum + (s.weekdays.length === 0 ? 1 : s.weekdays.length / 7),
-      0,
-    ),
+  const dosesPerDay = medicine.schedules.reduce(
+    (sum, s) => sum + (s.weekdays.length === 0 ? 1 : s.weekdays.length / 7),
+    0,
   );
+  const perDay = Math.max(1, dosesPerDay * doseUnits(medicine));
   return medicine.pill_count / perDay <= medicine.refill_threshold;
 }

@@ -1,4 +1,5 @@
 import type { DoseLog, MedicineWithSchedules } from '@/lib/database.types';
+import { doseUnits } from '@/lib/schedule';
 
 /** One dose answer waiting in the outbox (outbox.ts). Pure code, so it can be tested alone. */
 export type DoseOp = {
@@ -36,6 +37,7 @@ export function withPendingOps(
   if (ops.length === 0) return { logs, medicines };
   const nextLogs = [...logs];
   const pills = new Map<string, number | null>(medicines.map((m) => [m.id, m.pill_count]));
+  const units = new Map<string, number>(medicines.map((m) => [m.id, doseUnits(m)]));
   for (const op of ops) {
     const time = new Date(op.scheduledFor).getTime();
     if (range && (time < range.from.getTime() || time > range.to.getTime())) continue;
@@ -46,8 +48,9 @@ export function withPendingOps(
 
     const count = pills.get(op.medicineId);
     if (count != null) {
-      if (status === 'taken' && previous !== 'taken') pills.set(op.medicineId, Math.max(count - 1, 0));
-      else if (previous === 'taken' && status !== 'taken') pills.set(op.medicineId, count + 1);
+      const n = units.get(op.medicineId) ?? 1;
+      if (status === 'taken' && previous !== 'taken') pills.set(op.medicineId, Math.max(count - n, 0));
+      else if (previous === 'taken' && status !== 'taken') pills.set(op.medicineId, count + n);
     }
 
     if (op.kind === 'undo') {

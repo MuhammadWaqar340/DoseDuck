@@ -235,6 +235,7 @@ export type Database = {
         Returns: undefined;
       };
       my_flock: { Args: Record<string, never>; Returns: FlockMember[] };
+      delete_my_account: { Args: Record<string, never>; Returns: undefined };
     };
     Enums: {
       dosey_tone: DoseyTone;
