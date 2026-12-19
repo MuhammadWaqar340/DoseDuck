@@ -87,7 +87,7 @@ const PICTURE: Record<ReminderMood, keyof typeof DOSEY_PICTURES> = {
 };
 
 /** Where the tear starts on the sad picture, as parts of its size, and how far it rolls. */
-const TEAR = { x: 0.3, y: 0.4, fall: 0.08 };
+const TEAR = { x: 0.335, y: 0.425, fall: 0.08 };
 
 type Props = {
   mood: ReminderMood;
