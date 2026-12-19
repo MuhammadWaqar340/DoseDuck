@@ -139,9 +139,9 @@ class AlarmService : Service() {
       engine.setLanguage(Locale.US)
       entry.fallbackMessage
     }
-    // A slightly higher pitch makes the system voice sound more duck-like.
-    engine.setPitch(1.35f)
-    engine.setSpeechRate(0.95f)
+    // Duck voice (or the normal voice) as chosen in Settings.
+    engine.setPitch(entry.voicePitch)
+    engine.setSpeechRate(entry.voiceRate)
     for (i in 0 until REPEATS) {
       engine.speak(text, if (i == 0) TextToSpeech.QUEUE_FLUSH else TextToSpeech.QUEUE_ADD, null, "dosey-$i")
       engine.playSilentUtterance(GAP_MILLIS, TextToSpeech.QUEUE_ADD, "gap-$i")

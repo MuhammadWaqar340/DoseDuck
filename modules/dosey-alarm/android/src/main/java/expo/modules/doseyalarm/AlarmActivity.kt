@@ -336,7 +336,7 @@ class AlarmActivity : Activity() {
       // Taken: Dosey says thank you, as in the app (not for tests or quiet reminders).
       val e = a.entry
       if (action == AlarmActions.TAKEN && !e.silent && !e.test && e.takenMessage != null) {
-        ThanksVoice.say(this, e.takenMessage, e.takenFallbackMessage ?: e.takenMessage, e.speechLanguage)
+        ThanksVoice.say(this, e.takenMessage, e.takenFallbackMessage ?: e.takenMessage, e.speechLanguage, e.voicePitch, e.voiceRate)
       }
     }
   }
