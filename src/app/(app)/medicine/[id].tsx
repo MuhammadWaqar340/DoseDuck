@@ -4,7 +4,6 @@ import { useEffect, useMemo, useState } from 'react';
 import { Alert, Platform, Pressable, Switch, View } from 'react-native';
 
 import { Screen } from '@/components/screen';
-import { Dosey } from '@/components/dosey';
 import {
   AppText,
   Banner,
@@ -293,9 +292,19 @@ export default function MedicineEditor() {
             padding: spacing.sm,
             paddingRight: spacing.md,
           }}>
-          <Dosey mood="happy" size={56} pill={color} animate={false} />
+          <View
+            style={{
+              width: 46,
+              height: 46,
+              borderRadius: radius.md,
+              backgroundColor: `${color}22`,
+              alignItems: 'center',
+              justifyContent: 'center',
+            }}>
+            <Icon name={FORMS.find((f) => f.value === form)?.icon ?? 'otherForm'} size={25} color={color} />
+          </View>
           <AppText variant="caption" muted style={{ flex: 1 }}>
-            Dosey&apos;s pill wing takes this colour, so you can tell medicines apart at a glance.
+            Your medicine list and Today&apos;s doses show this colour, so you can tell medicines apart at a glance.
           </AppText>
         </View>
       </Section>

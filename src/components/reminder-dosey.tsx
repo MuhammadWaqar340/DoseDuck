@@ -1,5 +1,5 @@
-import { useEffect, useId, useState } from 'react';
-import { View, type ViewStyle } from 'react-native';
+import { useEffect, useState } from 'react';
+import { Image, View } from 'react-native';
 import Animated, {
   cancelAnimation,
   Easing,
@@ -13,15 +13,18 @@ import Animated, {
   withTiming,
   type SharedValue,
 } from 'react-native-reanimated';
-import Svg, { Circle, ClipPath, Defs, Ellipse, G, Path, Rect } from 'react-native-svg';
+import Svg, { Path } from 'react-native-svg';
 
+import { DOSEY_PICTURES } from '@/components/dosey';
 import art from '@/theme/dosey-art.json';
 
-const { colors: C, paths: P, eye: E, eyeLook: L, eyeDown: D, cheek: K, capsuleRotate: R } = art;
+const { paths: P } = art;
+const TEAR_BLUE = '#7FD3E6';
 
 /**
  * Dosey's moods on the reminder screen. While a dose waits Dosey goes from
- * hopeful to sad to teary; Snooze makes Dosey sleepy and Taken happy.
+ * waiting hopefully to sad to teary; Snooze settles back to waiting and Taken
+ * makes Dosey happy.
  * The lock-screen alarm (modules/dosey-alarm DuckView.kt) uses the same moods and times.
  */
 export type ReminderMood = 'hopeful' | 'sad' | 'teary' | 'sleepy' | 'happy';
@@ -35,11 +38,11 @@ export const HAPPY_MS = 1300;
 export const SLEEPY_MS = 900;
 
 const LABEL: Record<ReminderMood, string> = {
-  hopeful: 'looking hopefully at your pill',
+  hopeful: 'waiting hopefully for your dose',
   sad: 'sad that the dose is still waiting',
   teary: 'crying because the dose is still waiting',
-  sleepy: 'going back to sleep',
-  happy: 'flapping happily',
+  sleepy: 'settling back to wait',
+  happy: 'bouncing happily',
 };
 
 function waitingMood(scheduledFor: Date, now: number): ReminderMood {
@@ -74,60 +77,56 @@ export function useWaitingMood(scheduledFor: Date): ReminderMood {
   return mood;
 }
 
-function Line({ d, w = 5, c = C.ink, opacity }: { d: string; w?: number; c?: string; opacity?: number }) {
-  return (
-    <Path d={d} stroke={c} strokeWidth={w} fill="none" strokeLinecap="round" strokeLinejoin="round" opacity={opacity} />
-  );
-}
+/** Which picture shows each mood: Snooze settles back to waiting. */
+const PICTURE: Record<ReminderMood, keyof typeof DOSEY_PICTURES> = {
+  hopeful: 'waiting',
+  sad: 'sad',
+  teary: 'sad',
+  sleepy: 'waiting',
+  happy: 'happy',
+};
 
-const fill: ViewStyle = { position: 'absolute', left: 0, top: 0, right: 0, bottom: 0 };
+/** Where the tear starts on the sad picture, as parts of its size, and how far it rolls. */
+const TEAR = { x: 0.3, y: 0.4, fall: 0.08 };
 
 type Props = {
   mood: ReminderMood;
-  /** Width of the round pond Dosey floats in. Dosey is 80% of it. */
+  /** Width of the round pond Dosey sits in. Dosey is 84% of it. */
   size?: number;
-  /** The medicine's colour, on the pill half of Dosey's capsule wing. */
-  pill?: string | null;
 };
 
 /**
- * Dosey floating in a little round pond, drawn from src/theme/dosey-art.json
- * like the rest of the app. Every movement runs on the UI thread and stops
- * when the phone asks for reduced motion.
+ * Dosey in a little round pond, from the happy, sad and waiting pictures in
+ * assets/images/dosey. Every movement runs on the UI thread and stops when
+ * the phone asks for reduced motion.
  */
-export function ReminderDosey({ mood, size = 216, pill }: Props) {
-  const duck = Math.round(size * 0.8);
-  const unit = duck / 200; // one view-box unit in pixels
-  const clipId = `rdosey-${useId().replace(/[^a-zA-Z0-9]/g, '')}`;
+export function ReminderDosey({ mood, size = 216 }: Props) {
+  const duck = Math.round(size * 0.84);
   const still = useReducedMotion();
 
   const bob = useSharedValue(0); // -1..0, scaled per mood
   const rock = useSharedValue(0); // degrees
   const hop = useSharedValue(0); // pixels
-  const flap = useSharedValue(0); // degrees
-  const blink = useSharedValue(1); // eye scaleY
+  const squash = useSharedValue(1); // scale, for the happy bounce
   const tear = useSharedValue(0); // 0..1 one drop falling
-  const zz = useSharedValue(1); // opacity
   const wave = useSharedValue(0); // 0..1 one wave length
   const splash = useSharedValue(0); // 0..1 one splash
 
   const sad = mood === 'sad' || mood === 'teary';
 
   useEffect(() => {
-    const all = [bob, rock, hop, flap, blink, tear, zz, wave, splash];
+    const all = [bob, rock, hop, squash, tear, wave, splash];
     all.forEach((v) => cancelAnimation(v));
     bob.value = 0;
     rock.value = 0;
     hop.value = 0;
-    flap.value = 0;
-    blink.value = 1;
-    zz.value = 1;
+    squash.value = 1;
     splash.value = 0;
     tear.value = still ? 0.35 : 0;
     if (still) return;
 
     const ease = Easing.inOut(Easing.sin);
-    // Calm, then heavier and slower as Dosey gets sad, slowest when sleepy.
+    // Calm, then heavier and slower as Dosey gets sad, slowest after Snooze.
     const bobMs = mood === 'hopeful' ? 900 : mood === 'happy' ? 260 : mood === 'sleepy' ? 1800 : 1500;
     bob.value = withRepeat(withTiming(-1, { duration: bobMs, easing: ease }), -1, true);
     wave.value = withRepeat(withTiming(1, { duration: mood === 'sleepy' ? 5200 : 3200, easing: Easing.linear }), -1);
@@ -137,12 +136,8 @@ export function ReminderDosey({ mood, size = 216, pill }: Props) {
         withTiming(-2, { duration: 900, easing: ease }),
         withRepeat(withTiming(2, { duration: 1800, easing: ease }), -1, true),
       );
-      blink.value = withRepeat(
-        withSequence(withDelay(3400, withTiming(0.1, { duration: 70 })), withTiming(1, { duration: 110 })),
-        -1,
-      );
     } else if (sad) {
-      rock.value = withTiming(4, { duration: 1200, easing: ease }); // head droops forward
+      rock.value = withTiming(-3, { duration: 1200, easing: ease }); // Dosey slumps a little
       if (mood === 'teary') {
         tear.value = withRepeat(
           withSequence(withTiming(1, { duration: 1500, easing: Easing.in(Easing.quad) }), withDelay(900, withTiming(0, { duration: 0 }))),
@@ -150,8 +145,7 @@ export function ReminderDosey({ mood, size = 216, pill }: Props) {
         );
       }
     } else if (mood === 'sleepy') {
-      rock.value = withTiming(5, { duration: 700, easing: ease });
-      zz.value = withRepeat(withTiming(0.35, { duration: 900, easing: ease }), -1, true);
+      rock.value = withTiming(3, { duration: 700, easing: ease });
     } else if (mood === 'happy') {
       hop.value = withSequence(
         withTiming(-0.1 * size, { duration: 220, easing: Easing.out(Easing.quad) }),
@@ -159,38 +153,37 @@ export function ReminderDosey({ mood, size = 216, pill }: Props) {
         withTiming(-0.05 * size, { duration: 180, easing: Easing.out(Easing.quad) }),
         withTiming(0, { duration: 200, easing: Easing.in(Easing.quad) }),
       );
-      flap.value = withRepeat(
-        withSequence(withTiming(24, { duration: 110, easing: ease }), withTiming(0, { duration: 110, easing: ease })),
-        5,
+      // A little squash as Dosey lands each hop.
+      squash.value = withSequence(
+        withDelay(470, withTiming(0.94, { duration: 70 })),
+        withTiming(1, { duration: 120 }),
+        withDelay(250, withTiming(0.96, { duration: 60 })),
+        withTiming(1, { duration: 110 }),
       );
       splash.value = withDelay(420, withTiming(1, { duration: 750, easing: Easing.out(Easing.quad) }));
     }
     return () => all.forEach((v) => cancelAnimation(v));
-  }, [mood, still, size, sad, bob, rock, hop, flap, blink, tear, zz, wave, splash]);
+  }, [mood, still, size, sad, bob, rock, hop, squash, tear, wave, splash]);
 
   const bobAmount = (mood === 'happy' ? 0.02 : mood === 'hopeful' ? 0.03 : 0.018) * duck;
-  const sink = sad || mood === 'sleepy' ? 0.025 * duck : 0; // sad Dosey sits a little lower
+  const sink = sad || mood === 'sleepy' ? 0.02 * duck : 0; // sad Dosey sits a little lower
 
   const duckStyle = useAnimatedStyle(() => ({
     transform: [
       { translateY: sink + bob.value * bobAmount + hop.value },
       { rotate: `${rock.value}deg` },
+      { scaleY: squash.value },
     ],
   }));
-  const wingStyle = useAnimatedStyle(() => ({ transform: [{ rotate: `${flap.value}deg` }] }));
-  const eyeStyle = useAnimatedStyle(() => ({ transform: [{ scaleY: blink.value }] }));
   const tearStyle = useAnimatedStyle(() => ({
     opacity: interpolate(tear.value, [0, 0.1, 0.8, 1], [0, 1, 1, 0]),
-    transform: [{ translateY: tear.value * 26 * unit }],
+    transform: [{ translateY: tear.value * TEAR.fall * duck }],
   }));
-  const zzStyle = useAnimatedStyle(() => ({ opacity: zz.value }));
   const waveStyle = useAnimatedStyle(() => ({ transform: [{ translateX: -wave.value * (size / 2) }] }));
 
   const offset = (size - duck) / 2;
-  const waterTop = offset + 158 * unit;
-  const rot = `rotate(${R.angle} ${R.cx} ${R.cy})`;
-  const look = mood === 'hopeful' ? L : sad ? D : { dx: 0, dy: 0 };
-  const openEye = mood === 'hopeful' || sad;
+  const waterTop = size * 0.86;
+  const tearSize = Math.max(8, Math.round(duck * 0.07));
 
   return (
     <View
@@ -206,80 +199,26 @@ export function ReminderDosey({ mood, size = 216, pill }: Props) {
       accessibilityLabel={`Dosey the duck, ${LABEL[mood]}`}>
       <Animated.View
         style={[
-          { position: 'absolute', left: offset, top: offset, width: duck, height: duck, transformOrigin: [duck / 2, duck * 0.9, 0] },
+          { position: 'absolute', left: offset, top: offset, width: duck, height: duck, transformOrigin: [duck / 2, duck * 0.95, 0] },
           duckStyle,
         ]}>
-        {/* Body and head */}
-        <Svg width={duck} height={duck} viewBox="0 0 200 200" style={fill}>
-          <Path d={P.body} fill={C.body} />
-          <Path d={P.belly} fill={C.shade} opacity={0.55} />
-          <Path d={P.tuft} fill={C.body} />
-          <Path d={P.head} fill={C.body} />
-          <Path d={P.beak} fill={C.beak} />
-          <Line d={sad ? P.mouthSad : P.mouth} w={3} c={C.beakLine} />
-          <Ellipse cx={K.cx} cy={K.cy} rx={K.rx} ry={K.ry} fill={C.cheek} opacity={K.opacity} />
-        </Svg>
-
-        {/* Eye, blinking around its own centre */}
-        <Animated.View style={[fill, { transformOrigin: [E.cx * unit, E.cy * unit, 0] }, eyeStyle]}>
-          <Svg width={duck} height={duck} viewBox="0 0 200 200">
-            {openEye ? (
-              <G>
-                <Ellipse cx={E.cx + look.dx} cy={E.cy + look.dy} rx={E.rx} ry={E.ry} fill={C.ink} />
-                <Circle cx={E.shineX + look.dx} cy={E.shineY + look.dy} r={E.shineR} fill="#FFFFFF" />
-              </G>
-            ) : (
-              <Line d={mood === 'sleepy' ? P.eyeClosed : P.eyeHappy} />
-            )}
-            {sad ? (
-              <G>
-                <Path d={P.lidSad} fill={C.body} />
-                <Line d={P.lidSadLine} w={3} />
-                <Line d={P.browSad} w={4} />
-              </G>
-            ) : null}
-            {mood === 'hopeful' ? <Line d={P.browHopeful} w={4} /> : null}
-          </Svg>
-        </Animated.View>
-
-        {/* Capsule wing, flapping from the shoulder */}
-        <Animated.View style={[fill, { transformOrigin: [118 * unit, 128 * unit, 0] }, wingStyle]}>
-          <Svg width={duck} height={duck} viewBox="0 0 200 200">
-            <Defs>
-              <ClipPath id={clipId}>
-                <Path d={P.capsule} />
-              </ClipPath>
-            </Defs>
-            <G transform={rot}>
-              <G clipPath={`url(#${clipId})`}>
-                <Rect x={50} y={108} width={46} height={48} fill={C.capsuleLight} />
-                <Rect x={96} y={108} width={50} height={48} fill={pill || C.beak} />
-              </G>
-              <Line d={P.capsuleShine} c="#FFFFFF" opacity={0.55} />
-              <Path d={P.capsule} fill="none" stroke={C.ink} strokeOpacity={0.12} strokeWidth={2} />
-            </G>
-          </Svg>
-        </Animated.View>
+        <Image source={DOSEY_PICTURES[PICTURE[mood]]} style={{ width: duck, height: duck }} resizeMode="contain" />
 
         {mood === 'teary' ? (
-          <Animated.View style={[fill, tearStyle]} pointerEvents="none">
-            <Svg width={duck} height={duck} viewBox="0 0 200 200">
-              <Path d={P.tear} fill={C.sweat} />
-            </Svg>
-          </Animated.View>
-        ) : null}
-
-        {mood === 'sleepy' ? (
-          <Animated.View style={[fill, zzStyle]} pointerEvents="none">
-            <Svg width={duck} height={duck} viewBox="0 0 200 200">
-              <Line d={P.zBig} w={4} c="#FFFFFF" />
-              <Line d={P.zSmall} w={3.5} c="#FFFFFF" />
+          <Animated.View
+            pointerEvents="none"
+            style={[
+              { position: 'absolute', left: TEAR.x * duck - tearSize / 2, top: TEAR.y * duck, width: tearSize, height: tearSize * 1.4 },
+              tearStyle,
+            ]}>
+            <Svg width={tearSize} height={tearSize * 1.4} viewBox="-6 -8 12 16">
+              <Path d={P.drop} fill={TEAR_BLUE} />
             </Svg>
           </Animated.View>
         ) : null}
       </Animated.View>
 
-      {/* Water in front of Dosey's tummy, drifting slowly */}
+      {/* Water at Dosey's feet, drifting slowly */}
       <Animated.View
         pointerEvents="none"
         style={[{ position: 'absolute', left: 0, top: waterTop, width: size * 2, height: size - waterTop }, waveStyle]}>

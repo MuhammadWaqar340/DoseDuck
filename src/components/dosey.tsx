@@ -1,5 +1,5 @@
-import { useEffect, useId } from 'react';
-import { View } from 'react-native';
+import { useEffect } from 'react';
+import { Image, View, type ImageSourcePropType } from 'react-native';
 import Animated, {
   cancelAnimation,
   Easing,
@@ -10,47 +10,54 @@ import Animated, {
   withSequence,
   withTiming,
 } from 'react-native-reanimated';
-import Svg, { Circle, ClipPath, Defs, Ellipse, G, Path, Rect } from 'react-native-svg';
 
 import type { DuckMood } from '@/lib/dosey';
-import art from '@/theme/dosey-art.json';
 import { motion } from '@/theme';
 
-const { colors: C, paths: P, eye: E, cheek: K, capsuleRotate: R } = art;
+/** Dosey's three pictures. Each is a square with Dosey's feet on the same line. */
+export const DOSEY_PICTURES: Record<'happy' | 'sad' | 'waiting', ImageSourcePropType> = {
+  happy: require('../../assets/images/dosey/dosey-happy.png'),
+  sad: require('../../assets/images/dosey/dosey-sad.png'),
+  waiting: require('../../assets/images/dosey/dosey-waiting.png'),
+};
+
+export type DoseyPicture = keyof typeof DOSEY_PICTURES;
+
+/**
+ * Which picture shows each mood: happy when all is well or nothing is due,
+ * waiting while a dose is due (or a refill is), sad once a dose is late.
+ */
+export const MOOD_PICTURE: Record<DuckMood, DoseyPicture> = {
+  happy: 'happy',
+  proud: 'happy',
+  sleepy: 'happy',
+  reminding: 'waiting',
+  concerned: 'waiting',
+  worried: 'sad',
+};
 
 type Props = {
   mood: DuckMood;
   size?: number;
-  /** Colour of the pill half of Dosey's capsule wing: the medicine's colour. */
-  pill?: string | null;
   /** Gentle bob. Off when the phone asks for reduced motion. */
   animate?: boolean;
 };
 
 const MOOD_LABEL: Record<DuckMood, string> = {
   happy: 'happy',
-  reminding: 'reminding you',
-  worried: 'worried',
-  sleepy: 'sleepy',
+  reminding: 'waiting for your dose',
+  worried: 'sad that a dose is late',
+  sleepy: 'relaxing',
   proud: 'proud',
   concerned: 'concerned',
 };
 
-function Line({ d, w = 5, c = C.ink, opacity }: { d: string; w?: number; c?: string; opacity?: number }) {
-  return (
-    <Path d={d} stroke={c} strokeWidth={w} fill="none" strokeLinecap="round" strokeLinejoin="round" opacity={opacity} />
-  );
-}
-
-/**
- * Dosey, drawn from src/theme/dosey-art.json: the same art as the app icon,
- * the splash screen and the lock-screen alarm.
- */
-export function Dosey({ mood, size = 140, pill, animate = true }: Props) {
-  const clipId = `dosey-${useId().replace(/[^a-zA-Z0-9]/g, '')}`;
+/** Dosey, from the happy, sad and waiting pictures in assets/images/dosey. */
+export function Dosey({ mood, size = 140, animate = true }: Props) {
   const reduceMotion = useReducedMotion();
   const bob = useSharedValue(0);
-  const urgent = mood === 'reminding' || mood === 'worried';
+  const urgent = mood === 'reminding';
+  const down = mood === 'worried';
 
   useEffect(() => {
     if (!animate || reduceMotion) {
@@ -58,8 +65,9 @@ export function Dosey({ mood, size = 140, pill, animate = true }: Props) {
       bob.value = 0;
       return;
     }
-    const amount = (urgent ? 0.05 : 0.025) * size;
-    const duration = urgent ? motion.bobUrgent : motion.bobCalm;
+    // Quick little hops while a dose is due, a slow heavy sway when sad.
+    const amount = (urgent ? 0.05 : down ? 0.015 : 0.025) * size;
+    const duration = urgent ? motion.bobUrgent : down ? motion.bobCalm * 1.6 : motion.bobCalm;
     bob.value = withRepeat(
       withSequence(
         withTiming(-amount, { duration, easing: Easing.inOut(Easing.quad) }),
@@ -68,11 +76,9 @@ export function Dosey({ mood, size = 140, pill, animate = true }: Props) {
       -1,
     );
     return () => cancelAnimation(bob);
-  }, [animate, reduceMotion, urgent, size, bob]);
+  }, [animate, reduceMotion, urgent, down, size, bob]);
 
   const style = useAnimatedStyle(() => ({ transform: [{ translateY: bob.value }] }));
-  const rot = `rotate(${R.angle} ${R.cx} ${R.cy})`;
-  const openEye = mood === 'reminding' || mood === 'worried' || mood === 'concerned';
 
   return (
     <View
@@ -81,55 +87,7 @@ export function Dosey({ mood, size = 140, pill, animate = true }: Props) {
       accessibilityRole="image"
       accessibilityLabel={`Dosey the duck, ${MOOD_LABEL[mood]}`}>
       <Animated.View style={style}>
-        <Svg width={size} height={size} viewBox="0 0 200 200">
-          <Defs>
-            <ClipPath id={clipId}>
-              <Path d={P.capsule} />
-            </ClipPath>
-          </Defs>
-          <Path d={P.body} fill={C.body} />
-          <Path d={P.belly} fill={C.shade} opacity={0.55} />
-          <Path d={P.tuft} fill={C.body} />
-          <Path d={P.head} fill={C.body} />
-          <Path d={P.beak} fill={C.beak} />
-          <Line d={P.mouth} w={3} c={C.beakLine} />
-          {openEye ? (
-            <G>
-              <Ellipse cx={E.cx} cy={E.cy} rx={E.rx} ry={E.ry} fill={C.ink} />
-              <Circle cx={E.shineX} cy={E.shineY} r={E.shineR} fill="#FFFFFF" />
-            </G>
-          ) : (
-            <Line d={mood === 'sleepy' ? P.eyeClosed : P.eyeHappy} />
-          )}
-          <Ellipse cx={K.cx} cy={K.cy} rx={K.rx} ry={K.ry} fill={C.cheek} opacity={K.opacity} />
-          <G transform={rot}>
-            <G clipPath={`url(#${clipId})`}>
-              <Rect x={50} y={108} width={46} height={48} fill={C.capsuleLight} />
-              <Rect x={96} y={108} width={50} height={48} fill={pill || C.beak} />
-            </G>
-            <Line d={P.capsuleShine} c="#FFFFFF" opacity={0.55} />
-            <Path d={P.capsule} fill="none" stroke={C.ink} strokeOpacity={0.12} strokeWidth={2} />
-          </G>
-          {mood === 'worried' ? (
-            <G>
-              <Line d={P.browWorried} w={4} />
-              <Path d={P.sweat} fill={C.sweat} />
-            </G>
-          ) : null}
-          {mood === 'concerned' ? <Line d={P.browConcerned} w={4} /> : null}
-          {mood === 'sleepy' ? (
-            <G>
-              <Line d={P.zBig} w={4} />
-              <Line d={P.zSmall} w={3.5} />
-            </G>
-          ) : null}
-          {mood === 'proud' ? (
-            <G>
-              <Line d={P.ribbon} w={6} c={C.ribbon} />
-              <Path d={P.medal} fill={C.medal} stroke={C.medalLine} strokeWidth={3} />
-            </G>
-          ) : null}
-        </Svg>
+        <Image source={DOSEY_PICTURES[MOOD_PICTURE[mood]]} style={{ width: size, height: size }} resizeMode="contain" />
       </Animated.View>
     </View>
   );

@@ -95,8 +95,6 @@ export default function Today() {
 
   const greeting = profile?.display_name ? `Hi ${profile.display_name}!` : 'Hi there!';
   const today = now.toLocaleDateString([], { weekday: 'long', day: 'numeric', month: 'long' });
-  // The capsule wing shows the colour of the dose that needs attention.
-  const focus = doses.find((d) => d.state === 'late' || d.state === 'due') ?? doses.find((d) => d.state === 'upcoming');
 
   return (
     <Screen refreshControl={<RefreshControl refreshing={isLoading} onRefresh={refresh} colors={[colors.primary]} />}>
@@ -124,7 +122,7 @@ export default function Today() {
           gap: spacing.md,
         }}>
         <PondGradient />
-        <Dosey mood={mood} size={104} pill={focus?.medicine.color} />
+        <Dosey mood={mood} size={104} />
         <View style={{ flex: 1, gap: spacing.xs }}>
           <AppText variant="subtitle" color="onPond">
             {moodLine(mood, profile?.tone ?? 'cheerful', duckName, profile?.display_name)}
