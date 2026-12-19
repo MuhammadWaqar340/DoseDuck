@@ -26,9 +26,10 @@ import { DoseyAlarm, hasDoseyAlarm, setNativeReporting, testNativeAlarm } from '
 import { forgetDeviceKey } from '@/lib/flock';
 import { clearUserCache } from '@/lib/offline-cache';
 import { flushOutbox } from '@/lib/outbox';
-import { deleteOwnVoice } from '@/lib/voice';
+import { deleteOwnVoice, speakAsDosey } from '@/lib/voice';
+import { setVoiceStyle, useVoiceStyle, VOICE_STYLES, type VoiceStyle } from '@/lib/voice-style';
 import { unregisterFamilyAlerts } from '@/lib/push';
-import { LANGUAGES, TONE_ICONS, TONES, VOICE_MODES } from '@/lib/dosey';
+import { LANGUAGES, takenMessage, TONE_ICONS, TONES, VOICE_MODES } from '@/lib/dosey';
 import { formatTrialEnd, hasFullAccess, isPurchased } from '@/lib/plan';
 import {
   CATEGORY_ID,
@@ -60,6 +61,7 @@ export default function Settings() {
   const [notificationsOn, setNotificationsOn] = useState<boolean | null>(null);
   const [scheduledCount, setScheduledCount] = useState(0);
   const themePreference = useThemePreference();
+  const voiceStyle = useVoiceStyle();
 
   useEffect(() => {
     getNotificationPermission().then(setNotificationsOn);
@@ -71,6 +73,18 @@ export default function Settings() {
       await updateProfile(patch);
     } catch (e) {
       Alert.alert('Could not save', e instanceof Error ? e.message : String(e));
+    }
+  }
+
+  /** Switch Dosey's voice, re-arm the lock-screen alarms with it and let the user hear it. */
+  function pickVoiceStyle(style: VoiceStyle) {
+    if (style !== voiceStyle) {
+      setVoiceStyle(style);
+      resyncReminders().catch((e) => console.warn('Could not schedule reminders', e));
+    }
+    if (profile) {
+      const line = takenMessage({ tone: profile.tone, language: profile.language, duckName: profile.duck_name, userName: profile.display_name });
+      speakAsDosey(line, profile.language, style);
     }
   }
 
@@ -263,6 +277,24 @@ export default function Settings() {
           />
         ))}
       </Section>
+
+      {profile?.voice_mode !== 'silent' ? (
+        <Section title={`How ${profile?.duck_name ?? 'Dosey'} sounds`}>
+          <AppText variant="caption" muted>
+            Tap one to hear it. Your own recordings always play as you recorded them.
+          </AppText>
+          {VOICE_STYLES.map((v) => (
+            <ChoiceRow
+              key={v.value}
+              icon={v.icon}
+              title={v.label}
+              description={v.description}
+              selected={voiceStyle === v.value}
+              onPress={() => pickVoiceStyle(v.value)}
+            />
+          ))}
+        </Section>
+      ) : null}
 
       <Section title="Snooze length">
         <ChipRow>

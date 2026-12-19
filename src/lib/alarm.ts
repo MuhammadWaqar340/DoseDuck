@@ -5,6 +5,7 @@ import type { DoseLog, DuckLanguage, MedicineWithSchedules, Profile } from '@/li
 import { FORMS, LANGUAGES, medicineLabel, reminderMessage, reminderTitle, takenMessage, type ReminderStage } from '@/lib/dosey';
 import { formatTime, parseTime } from '@/lib/schedule';
 import { hasOwnVoice, voiceFile } from '@/lib/voice';
+import { loadVoiceStyle, voiceTuning } from '@/lib/voice-style';
 
 /**
  * The full-screen Dosey alarm (Android). A local native module in
@@ -74,6 +75,9 @@ type AlarmEntry = {
   /** Dosey's thank-you after Taken on the lock screen. */
   takenMessage: string;
   takenFallbackMessage: string;
+  /** Dosey's text-to-speech tuning (Settings > Dosey's voice). Recordings are never tuned. */
+  voicePitch: number;
+  voiceRate: number;
 };
 
 const LABELS: Record<DuckLanguage, Record<string, string>> = {
@@ -109,6 +113,7 @@ function buildEntry(
   const ownVoice = profile.voice_mode === 'own_first' && hasOwnVoice(medicine.id);
   const late = { ...words, stage: 'late' as const };
   const thanks = { tone: profile.tone, duckName: profile.duck_name, userName: profile.display_name };
+  const tuning = voiceTuning();
   return {
     medicineId: medicine.id,
     hour,
@@ -133,6 +138,8 @@ function buildEntry(
     lateFallbackMessage: reminderMessage({ ...late, language: 'en' }),
     takenMessage: takenMessage({ ...thanks, language: profile.language }),
     takenFallbackMessage: takenMessage({ ...thanks, language: 'en' }),
+    voicePitch: tuning.pitch,
+    voiceRate: tuning.rate,
     ...extra,
   };
 }
@@ -172,6 +179,7 @@ export async function setNativeAlarms(
   logs: DoseLog[] = [],
 ): Promise<number> {
   if (!native) return 0;
+  await loadVoiceStyle();
   const entries: AlarmEntry[] = [];
   for (const medicine of medicines) {
     if (!medicine.active) continue;
@@ -198,6 +206,7 @@ export async function snoozeNative(
   scheduledFor: Date,
 ): Promise<void> {
   if (!native) return;
+  await loadVoiceStyle();
   const entry = buildEntry(medicine, profile, scheduledFor.getHours(), scheduledFor.getMinutes(), {
     id: `snooze:${medicine.id}:${scheduledFor.getTime()}`,
     scheduleId,
@@ -214,6 +223,7 @@ export async function testNativeAlarm(
   seconds = 10,
 ): Promise<void> {
   if (!native) return;
+  await loadVoiceStyle();
   const now = new Date();
   const base: MedicineWithSchedules =
     medicine ??

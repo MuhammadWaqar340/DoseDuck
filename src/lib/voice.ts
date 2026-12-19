@@ -4,6 +4,7 @@ import * as Speech from 'expo-speech';
 
 import type { DuckLanguage } from '@/lib/database.types';
 import { LANGUAGES } from '@/lib/dosey';
+import { voiceTuning, type VoiceStyle } from '@/lib/voice-style';
 
 /**
  * Voice recordings stay on the phone (no upload, no storage cost).
@@ -61,9 +62,10 @@ export async function playOwnVoice(medicineId: string): Promise<boolean> {
   return true;
 }
 
-export function speakAsDosey(text: string, language: DuckLanguage): void {
+/** Says `text` in Dosey's tuned voice (the duck voice unless Settings picked the normal one). */
+export function speakAsDosey(text: string, language: DuckLanguage, style?: VoiceStyle): void {
   stopVoice();
   const speech = LANGUAGES.find((l) => l.value === language)?.speech ?? 'en-US';
-  // A slightly higher pitch makes the system voice sound more duck-like.
-  Speech.speak(text, { language: speech, pitch: 1.35, rate: 0.95 });
+  const { pitch, rate } = voiceTuning(style);
+  Speech.speak(text, { language: speech, pitch, rate });
 }
