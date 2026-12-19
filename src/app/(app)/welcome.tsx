@@ -1,14 +1,16 @@
 import { router } from 'expo-router';
-import { useState } from 'react';
+import { useEffect, useState } from 'react';
 import { View } from 'react-native';
 
 import { AlarmSetupCard } from '@/components/alarm-setup';
 import { Dosey } from '@/components/dosey';
 import { Screen } from '@/components/screen';
-import { AppText, Button, Chip, ChipRow, ChoiceRow, ErrorText, Field, Section } from '@/components/ui';
+import { AppText, Banner, Button, Chip, ChipRow, ChoiceRow, ErrorText, Field, Section } from '@/components/ui';
+import { hasDoseyAlarm } from '@/lib/alarm';
 import type { DoseyTone, DuckLanguage, VoiceMode } from '@/lib/database.types';
 import { LANGUAGES, reminderMessage, TONE_ICONS, TONES, VOICE_MODES } from '@/lib/dosey';
 import { markWelcomed } from '@/lib/onboarding';
+import { getNotificationPermission, requestNotificationPermission } from '@/lib/reminders';
 import { speakAsDosey, stopVoice } from '@/lib/voice';
 import { useData } from '@/providers/data-provider';
 import { radius, spacing, useTheme } from '@/theme';
@@ -29,6 +31,18 @@ export default function Welcome() {
   const [saving, setSaving] = useState(false);
   const [error, setError] = useState<string | null>(null);
   const name = duckName.trim() || 'Dosey';
+  // Without the full-screen alarm (iPhone), reminders are notifications: ask for them here.
+  const [notificationsOn, setNotificationsOn] = useState<boolean | null>(null);
+  useEffect(() => {
+    if (hasDoseyAlarm) return;
+    getNotificationPermission()
+      .then(setNotificationsOn)
+      .catch(() => setNotificationsOn(false));
+  }, []);
+
+  async function allowNotifications() {
+    setNotificationsOn(await requestNotificationPermission().catch(() => false));
+  }
 
   function hearIt() {
     const time = new Date().toLocaleTimeString([], { hour: 'numeric', minute: '2-digit' });
@@ -162,6 +176,20 @@ export default function Welcome() {
             </AppText>
           </View>
           <AlarmSetupCard />
+          {!hasDoseyAlarm && notificationsOn === false ? (
+            <Banner
+              tone="accent"
+              icon="bell"
+              title="Allow notifications"
+              action={<Button title="Allow" size="sm" onPress={allowNotifications} />}>
+              {`${name} reminds you with a notification at each dose time.`}
+            </Banner>
+          ) : null}
+          {!hasDoseyAlarm && notificationsOn ? (
+            <Banner tone="success" icon="check">
+              {`Notifications are on. ${name} will remind you on time.`}
+            </Banner>
+          ) : null}
           <AppText variant="caption" muted>
             You can change all of this later in Settings.
           </AppText>

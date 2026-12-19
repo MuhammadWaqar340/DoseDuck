@@ -6,12 +6,13 @@ import type {
   Profile,
   Database,
 } from '@/lib/database.types';
+import { planScheduleChanges, type ScheduleDraft } from '@/lib/schedule';
 import { supabase } from '@/lib/supabase';
 
 type MedicineInsert = Database['public']['Tables']['medicines']['Insert'];
 type ProfileUpdate = Database['public']['Tables']['profiles']['Update'];
 
-export type ScheduleDraft = { time_of_day: string; weekdays: number[] };
+export type { ScheduleDraft } from '@/lib/schedule';
 
 /** A failed Supabase call. `status` is 0 when the request never reached the server. */
 export class ApiError extends Error {
@@ -101,8 +102,9 @@ export async function fetchMedicines(userId: string): Promise<MedicineWithSchedu
 }
 
 /**
- * Create or update a medicine and replace its reminder times.
- * Schedules are replaced as a set because the user edits them as one list.
+ * Create or update a medicine and its reminder times.
+ * The user edits the times as one list. Times that stay keep their row (and so their link to
+ * past doses); only removed times are deleted and only new times are added.
  */
 export async function saveMedicine(
   medicine: MedicineInsert & { id?: string },
@@ -113,15 +115,20 @@ export async function saveMedicine(
     ? check(await supabase.from('medicines').update(fields).eq('id', id).select('*').single())
     : check(await supabase.from('medicines').insert(fields).select('*').single());
 
-  if (id) {
-    check<null>(await supabase.from('schedules').delete().eq('medicine_id', id));
+  const plan = planScheduleChanges(
+    id
+      ? check(await supabase.from('schedules').select('id, time_of_day, weekdays').eq('medicine_id', id))
+      : [],
+    schedules,
+  );
+  for (const change of plan.update) {
+    check(await supabase.from('schedules').update({ weekdays: change.weekdays }).eq('id', change.id));
   }
-  if (schedules.length > 0) {
-    check(
-      await supabase
-        .from('schedules')
-        .insert(schedules.map((s) => ({ ...s, medicine_id: saved.id }))),
-    );
+  if (plan.remove.length > 0) {
+    check<null>(await supabase.from('schedules').delete().in('id', plan.remove));
+  }
+  if (plan.add.length > 0) {
+    check(await supabase.from('schedules').insert(plan.add.map((s) => ({ ...s, medicine_id: saved.id }))));
   }
   return saved;
 }

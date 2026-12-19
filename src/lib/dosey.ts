@@ -518,7 +518,7 @@ export function moodLine(mood: DuckMood, tone: DoseyTone, duckName: string, user
   const n = cleanName(userName);
   const lines: Record<DuckMood, Record<DoseyTone, string>> = {
     happy: {
-      cheerful: 'All done, and I feel so much better. Splash time!',
+      cheerful: 'All caught up for now, and I feel good. Splash time!',
       calm: 'You are all caught up. I feel well.',
       strict: 'Good. Keep it that way.',
     },

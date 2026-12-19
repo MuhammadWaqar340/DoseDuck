@@ -27,6 +27,8 @@ export type ReminderData = {
   minute: number;
   /** Set on snoozed reminders, which fire after the original time. */
   scheduledFor?: string;
+  /** The Settings test: opens the reminder, but records nothing. */
+  test?: boolean;
 };
 
 let configured = false;

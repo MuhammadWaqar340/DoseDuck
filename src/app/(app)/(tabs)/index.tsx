@@ -22,7 +22,7 @@ import { doseDetail, medicineLabel, moodLine, type DuckMood } from '@/lib/dosey'
 import { useStreak } from '@/lib/history';
 import { useWelcomeOnce } from '@/lib/onboarding';
 import { formatTrialEnd, hasFullAccess, isPurchased, trialDaysLeft } from '@/lib/plan';
-import { buildDayDoses, needsRefill, type DoseState, type TodayDose } from '@/lib/schedule';
+import { buildDayDoses, isCourseOver, needsRefill, type DoseState, type TodayDose } from '@/lib/schedule';
 import { useData } from '@/providers/data-provider';
 import { radius, spacing, useTheme } from '@/theme';
 
@@ -62,7 +62,7 @@ export default function Today() {
     () => buildDayDoses(medicines, todayLogs, now, now),
     [medicines, todayLogs, now],
   );
-  const lowStock = medicines.filter((m) => m.active && needsRefill(m));
+  const lowStock = medicines.filter((m) => m.active && !isCourseOver(m, now) && needsRefill(m));
   const mood = pickMood(doses, lowStock.length > 0);
   const duckName = profile?.duck_name ?? 'Dosey';
   const takenCount = doses.filter((d) => d.state === 'taken').length;

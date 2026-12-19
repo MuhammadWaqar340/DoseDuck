@@ -1,5 +1,6 @@
 import { router } from 'expo-router';
 import { useState } from 'react';
+import { Alert } from 'react-native';
 
 import { Screen } from '@/components/screen';
 import { AppText, Button, ErrorText, Field } from '@/components/ui';
@@ -17,7 +18,13 @@ export default function UpdatePassword() {
     const { error: e } = await supabase.auth.updateUser({ password });
     setLoading(false);
     if (e) return setError(e.message);
-    router.replace('/');
+    // From Settings: go back there. From a reset link: open the app.
+    if (router.canGoBack()) {
+      router.back();
+      Alert.alert('Password changed', 'Use your new password next time you sign in.');
+    } else {
+      router.replace('/');
+    }
   }
 
   return (
