@@ -10,6 +10,9 @@
 export const COMPANY_NAME = 'WackiSpace';
 export const COMPANY_URL = 'https://wackispace.com';
 
+/** The WackiSpace YouTube channel. */
+export const YOUTUBE_URL = 'https://www.youtube.com/@WackiSpace';
+
 /** Where people write for help, privacy questions or account deletion. */
 export const SUPPORT_EMAIL = 'support@wackispace.com';
 
