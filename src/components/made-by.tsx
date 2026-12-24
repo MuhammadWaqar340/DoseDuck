@@ -10,7 +10,10 @@ const MARK = {
   dark: require('../../assets/images/wackispace/wackispace-mark-dark.png'),
 };
 
-/** "Made by WackiSpace" with the company's mark and the app version, at the foot of Settings. */
+/**
+ * "Made by WackiSpace" with the company's mark, a wackispace.com link and the app version,
+ * at the foot of Settings. The whole block opens the website.
+ */
 export function MadeBy() {
   const { scheme } = useTheme();
   const version = Constants.expoConfig?.version;
@@ -23,6 +26,9 @@ export function MadeBy() {
       <Image source={MARK[scheme]} style={{ width: 44, height: 44 }} accessible={false} />
       <View style={{ alignItems: 'center' }}>
         <AppText variant="label">Made by {COMPANY_NAME}</AppText>
+        <AppText variant="caption" color="primary" style={{ textDecorationLine: 'underline' }}>
+          {COMPANY_URL.replace('https://', '')}
+        </AppText>
         {version ? (
           <AppText variant="caption" muted>
             DoseDuck {version}
