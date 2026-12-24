@@ -223,7 +223,8 @@ section { scroll-margin-top: 80px; }
 
 .faq-group { margin-top: 40px; }
 .faq-group:first-of-type { margin-top: 0; }
-.faq-group h2 { margin-bottom: 14px; }
+.faq-group h2 { margin: 0 0 14px; }
+.contact-card h2 { margin: 0; }
 details { background: var(--surface); border: 1px solid var(--border); border-radius: 16px; margin: 10px 0; box-shadow: var(--shadow); }
 summary { cursor: pointer; padding: 16px 52px 16px 20px; font-weight: 800; font-size: 18px; list-style: none; position: relative; }
 summary::-webkit-details-marker { display: none; }
