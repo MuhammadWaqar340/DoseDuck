@@ -416,7 +416,7 @@ export default function Settings() {
             onPress={checkingUpdate ? undefined : checkForUpdate}
           />
           <Divider />
-          <ListRow icon="lock" title="Privacy policy" onPress={() => router.push('/privacy')} />
+          <ListRow icon="lock" title="Privacy policy" onPress={openPrivacyPolicy} />
         </Card>
         <AppText variant="caption" muted>
           DoseDuck reminds and records. It does not give medical advice. Ask your doctor or pharmacist before
@@ -449,6 +449,15 @@ async function openPage(url: string) {
     await Linking.openURL(url);
   } catch {
     Alert.alert('Couldn’t open the page', url);
+  }
+}
+
+/** Opens the privacy policy on the website; the same text is built into the app if no browser opens. */
+async function openPrivacyPolicy() {
+  try {
+    await Linking.openURL(SITE_PAGES.privacy);
+  } catch {
+    router.push('/privacy');
   }
 }
 
