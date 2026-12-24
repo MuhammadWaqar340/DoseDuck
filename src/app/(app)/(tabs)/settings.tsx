@@ -8,6 +8,7 @@ import { Alert, Linking, Platform, View } from 'react-native';
 import { AlarmSetupCard } from '@/components/alarm-setup';
 import { Screen } from '@/components/screen';
 import { Dosey } from '@/components/dosey';
+import { MadeBy } from '@/components/made-by';
 import {
   AppText,
   Banner,
@@ -422,6 +423,8 @@ export default function Settings() {
           changing any dose.
         </AppText>
       </Section>
+
+      <MadeBy />
     </Screen>
   );
 }
