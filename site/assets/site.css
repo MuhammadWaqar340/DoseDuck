@@ -204,7 +204,8 @@ section { scroll-margin-top: 80px; }
 .page-hero .updated { font-size: 15px; margin-top: 10px; }
 .doc { max-width: 780px; margin: 0 auto; padding: 48px 20px 80px; }
 .doc h2 { font-size: 25px; margin: 44px 0 12px; }
-.doc h2:first-child { margin-top: 0; }
+.doc > h2:first-child, .doc > section:first-of-type > h2, .doc > .faq-group:first-child h2 { margin-top: 0; }
+.doc section + section h2, .doc > p + section h2 { margin-top: 44px; }
 .doc h3 { font-size: 19px; margin: 24px 0 8px; }
 .doc p, .doc li { color: var(--text); }
 .doc p + p { margin-top: 12px; }
@@ -215,14 +216,15 @@ section { scroll-margin-top: 80px; }
 .toc strong { display: block; margin-bottom: 6px; }
 .toc ol { margin: 0; columns: 2; column-gap: 28px; }
 @media (max-width: 600px) { .toc ol { columns: 1; } }
-.toc li { margin: 4px 0; break-inside: avoid; }
+.toc li { margin: 0 0 8px; break-inside: avoid; }
 .callout { border-radius: 18px; padding: 18px 22px; margin: 22px 0; background: var(--primary-soft); color: var(--on-primary-soft); font-weight: 700; }
 .callout.warn { background: var(--danger-soft); color: var(--danger); }
 .callout a { color: inherit; }
 
 .faq-group { margin-top: 40px; }
 .faq-group:first-of-type { margin-top: 0; }
-.faq-group h2 { margin-bottom: 14px; }
+.faq-group h2 { margin: 0 0 14px; }
+.contact-card h2 { margin: 0; }
 details { background: var(--surface); border: 1px solid var(--border); border-radius: 16px; margin: 10px 0; box-shadow: var(--shadow); }
 summary { cursor: pointer; padding: 16px 52px 16px 20px; font-weight: 800; font-size: 18px; list-style: none; position: relative; }
 summary::-webkit-details-marker { display: none; }
