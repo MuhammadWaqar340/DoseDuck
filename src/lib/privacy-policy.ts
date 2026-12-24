@@ -2,24 +2,26 @@
  * DoseDuck's privacy policy, in one place.
  *
  * The in-app screen (src/app/(app)/privacy.tsx) renders this, and
- * scripts/privacy/build-page.mjs turns it into the public web page in docs/privacy/
- * that the Play Store listing links to. After editing, run:
- *   node --experimental-strip-types scripts/privacy/build-page.mjs
- * A unit test fails if the web page and this file disagree.
+ * scripts/site/build-site.mjs turns it into the privacy page of the DoseDuck website
+ * (site/privacy/) that the Play Store listing links to. After editing, run:
+ *   node --experimental-strip-types --import ./tests/register.mjs scripts/site/build-site.mjs
+ * A unit test fails if the website and this file disagree.
  *
  * Keep every statement true to the code: what is stored where (supabase/migrations),
  * what stays on the phone (src/lib/voice.ts, src/lib/offline-cache.ts) and who it goes to.
  * No React Native imports here, so Node can load it.
  */
 
+import { COMPANY_NAME, SITE_PAGES, SUPPORT_EMAIL } from '@/lib/site';
+
 /** Who runs DoseDuck and how to reach them. */
-export const DEVELOPER_NAME = 'wacky';
-export const CONTACT_EMAIL = 'muhammadwaqarahmed77@gmail.com';
+export const DEVELOPER_NAME = COMPANY_NAME;
+export const CONTACT_EMAIL = SUPPORT_EMAIL;
 
-/** Where the web copy is served (GitHub Pages, from docs/ on main). */
-export const PRIVACY_POLICY_URL = 'https://muhammadwaqar340.github.io/DoseDuck/privacy/';
+/** Where the web copy is served (the DoseDuck website). */
+export const PRIVACY_POLICY_URL = SITE_PAGES.privacy;
 
-export const POLICY_UPDATED = '19 December 2026';
+export const POLICY_UPDATED = '24 December 2026';
 
 /** A paragraph, or a bulleted list. */
 export type PolicyBlock = string | string[];
@@ -146,7 +148,7 @@ export const POLICY_SECTIONS: PolicySection[] = [
       'We keep your information while you have an account. You can delete it at any time:',
       [
         'In the app: open Settings, then Account, then Delete account. This removes your account, medicines, dose history, family links, alerts, push tokens, device keys and purchase records from our servers straight away, and deletes your voice recordings on that phone.',
-        `Without the app: email ${CONTACT_EMAIL} from the email address on your account and ask us to delete it. We will delete it and tell you when it is done.`,
+        `Without the app: email ${CONTACT_EMAIL} from the email address on your account and ask us to delete it. We will delete it and tell you when it is done. The steps are also at ${SITE_PAGES.deleteData}.`,
       ],
       "Signing out removes your phone's push token, device key and offline copy. Copies may remain in our provider's routine backups for a short time before they are overwritten. Google Play keeps its own record of your purchase under Google's privacy policy, which is how you can restore the purchase later.",
     ],

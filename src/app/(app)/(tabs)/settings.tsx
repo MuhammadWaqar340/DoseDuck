@@ -38,6 +38,7 @@ import {
   requestNotificationPermission,
   scheduledReminderCount,
 } from '@/lib/reminders';
+import { SITE_HOST, SITE_PAGES, SUPPORT_EMAIL, supportMailto } from '@/lib/site';
 import { supabase } from '@/lib/supabase';
 import { useData } from '@/providers/data-provider';
 import { useAuth } from '@/providers/auth-provider';
@@ -386,6 +387,20 @@ export default function Settings() {
         />
       </Section>
 
+      <Section title="Help and support">
+        <Card style={{ paddingVertical: spacing.xs, gap: 0 }}>
+          <ListRow icon="mail" title="Email support" detail={SUPPORT_EMAIL} onPress={emailSupport} />
+          <Divider />
+          <ListRow icon="help" title="Help and questions" onPress={() => openPage(SITE_PAGES.help)} />
+          <Divider />
+          <ListRow icon="web" title="DoseDuck website" detail={SITE_HOST} onPress={() => openPage(SITE_PAGES.home)} />
+          <Divider />
+          <ListRow icon="terms" title="Terms of use" onPress={() => openPage(SITE_PAGES.terms)} />
+          <Divider />
+          <ListRow icon="deleteData" title="Delete my data" detail="How deleting your account works" onPress={() => openPage(SITE_PAGES.deleteData)} />
+        </Card>
+      </Section>
+
       <Section title="About">
         <Card style={{ paddingVertical: spacing.xs, gap: 0 }}>
           <ListRow
@@ -409,6 +424,29 @@ export default function Settings() {
       </Section>
     </Screen>
   );
+}
+
+/** Opens the mail app with a message to support that already names the version. */
+async function emailSupport() {
+  const details = [
+    `DoseDuck ${Constants.expoConfig?.version ?? ''}`.trim(),
+    versionDetail(),
+    `${Platform.OS === 'android' ? 'Android' : 'iOS'} ${Platform.Version}`,
+  ].join(' · ');
+  try {
+    await Linking.openURL(supportMailto(details));
+  } catch {
+    Alert.alert('Email us', `No email app opened. Write to us at ${SUPPORT_EMAIL}.`);
+  }
+}
+
+/** Opens a page of the DoseDuck website in the browser. */
+async function openPage(url: string) {
+  try {
+    await Linking.openURL(url);
+  } catch {
+    Alert.alert('Couldn’t open the page', url);
+  }
 }
 
 /** Which update is running, so a bug report can say exactly what was installed. */
