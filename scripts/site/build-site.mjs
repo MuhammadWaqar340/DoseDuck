@@ -118,7 +118,7 @@ ${body}
             <li><a href="/terms/">Terms of use</a></li>
             <li><a href="/delete-data/">Delete your data</a></li>
             <li><a class="with-icon" href="mailto:${SUPPORT_EMAIL}"><svg class="mail-ic" viewBox="0 0 24 24" width="22" height="22" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><rect x="3" y="5" width="18" height="14" rx="2.5"/><path d="m4 7 8 6 8-6"/></svg>${SUPPORT_EMAIL}</a></li>
-            <li><a class="with-icon" href="${YOUTUBE_URL}" rel="noopener">${youtubeLogo}YouTube</a></li>
+            <li><a class="with-icon" href="${YOUTUBE_URL}" rel="noopener">${youtubeLogo}WackiSpace on YouTube</a></li>
           </ul>
         </div>
       </div>
