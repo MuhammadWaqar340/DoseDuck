@@ -35,15 +35,11 @@ appId: com.doseduck.app
 - waitForAnimationToEnd
 - takeScreenshot: D06-settings
 - tapOn: "Today"
-- tapOn:
-    text: ".*days in a row.*"
-    optional: true
+- openLink: doseduck://history
 - waitForAnimationToEnd:
     timeout: 5000
 - takeScreenshot: D07-history
-- tapOn:
-    text: "Dosey's pond"
-    optional: true
+- openLink: doseduck://pond
 - waitForAnimationToEnd:
     timeout: 5000
 - takeScreenshot: D08-pond

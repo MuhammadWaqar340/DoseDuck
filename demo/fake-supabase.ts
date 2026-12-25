@@ -22,7 +22,8 @@ const daysAgo = (n: number) => new Date(startToday.getTime() - n * DAY);
 let seq = 1;
 const uid = () => `00000000-0000-4000-9000-${String(seq++).padStart(12, '0')}`;
 
-const ALL = [0, 1, 2, 3, 4, 5, 6];
+// The app numbers weekdays 1 (Sunday) to 7 (Saturday).
+const ALL = [1, 2, 3, 4, 5, 6, 7];
 
 type MedSpec = {
   user: string;
@@ -44,7 +45,7 @@ const MEDS: MedSpec[] = [
   { user: ME, name: 'Vitamin D3', strength: '1000 IU', form: 'capsule', dose: '1', instructions: ['after_food'], pills: 52, color: '#F5B312', times: [{ t: '08:30:00' }], startDaysAgo: 90 },
   { user: ME, name: 'Amlodipine', strength: '5 mg', form: 'tablet', dose: '1', instructions: [], pills: 5, threshold: 7, color: '#E5527A', times: [{ t: '13:00:00' }], startDaysAgo: 75 },
   { user: ME, name: 'Atorvastatin', strength: '20 mg', form: 'tablet', dose: '1', instructions: [], pills: 24, color: '#8B5CF6', times: [{ t: '21:30:00' }], startDaysAgo: 60 },
-  { user: ME, name: 'Eye drops', strength: null, form: 'drops', dose: '1', instructions: [], notes: 'One drop in each eye', pills: null, color: '#14A3A3', times: [{ t: '18:00:00', days: [1, 3, 5] }], startDaysAgo: 40 },
+  { user: ME, name: 'Eye drops', strength: null, form: 'drops', dose: '1', instructions: [], notes: 'One drop in each eye', pills: null, color: '#14A3A3', times: [{ t: '18:00:00', days: [2, 4, 6] }], startDaysAgo: 40 },
   // Dad's medicines, for the family view (full sharing).
   { user: DAD, name: 'Lisinopril', strength: '10 mg', form: 'tablet', dose: '1', instructions: [], pills: 40, color: '#FF8A3D', times: [{ t: '09:00:00' }], startDaysAgo: 100 },
   { user: DAD, name: 'Aspirin', strength: '75 mg', form: 'tablet', dose: '1', instructions: ['after_food'], pills: 60, color: '#22A559', times: [{ t: '09:00:00' }], startDaysAgo: 100 },
@@ -91,7 +92,7 @@ for (const sched of tables.schedules) {
   const startDays = Math.round((startToday.getTime() - new Date(med.created_at).getTime()) / DAY);
   for (let d = Math.min(startDays, 95); d >= 0; d--) {
     const day = daysAgo(d);
-    if (!sched.weekdays.includes(day.getDay())) continue;
+    if (!sched.weekdays.includes(day.getDay() + 1)) continue;
     const at = new Date(day.getFullYear(), day.getMonth(), day.getDate(), h, mi);
     if (at.getTime() > now.getTime() - 20 * 60_000) continue; // today's later doses stay open
     const key = `${d}:${med.name}`;

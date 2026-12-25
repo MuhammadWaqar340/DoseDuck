@@ -25,8 +25,8 @@ demo_bar() {
   adb shell am broadcast -a com.android.systemui.demo -e command enter >/dev/null
   adb shell am broadcast -a com.android.systemui.demo -e command clock -e hhmm "$1" >/dev/null
   adb shell am broadcast -a com.android.systemui.demo -e command battery -e level 100 -e plugged false >/dev/null
-  adb shell am broadcast -a com.android.systemui.demo -e command network -e wifi show -e level 4 >/dev/null
-  adb shell am broadcast -a com.android.systemui.demo -e command network -e mobile show -e datatype none -e level 4 >/dev/null
+  adb shell am broadcast -a com.android.systemui.demo -e command network -e wifi show -e level 4 -e fully true >/dev/null
+  adb shell am broadcast -a com.android.systemui.demo -e command network -e mobile show -e datatype none -e level 4 -e fully true >/dev/null
   adb shell am broadcast -a com.android.systemui.demo -e command notifications -e visible false >/dev/null
 }
 
