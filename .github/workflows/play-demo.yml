@@ -14,6 +14,9 @@ concurrency:
   group: play-demo
   cancel-in-progress: true
 
+permissions:
+  contents: write
+
 jobs:
   demo:
     runs-on: ubuntu-latest
@@ -102,3 +105,16 @@ jobs:
           name: doseduck-play-demo-${{ github.run_number }}
           path: out/
           retention-days: 14
+
+      # The same files committed to play-output/ on this branch, so they can be fetched with git.
+      - name: Commit the results to play-output/
+        if: always()
+        run: |
+          git fetch origin "$GITHUB_REF_NAME"
+          git checkout -B out-tmp "origin/$GITHUB_REF_NAME"
+          rm -rf play-output && mkdir -p play-output
+          cp -r out/raw out/debug play-output/ 2>/dev/null || true
+          rm -f play-output/debug/maestro-debug.zip
+          git add play-output
+          git -c user.name="github-actions[bot]" -c user.email="41898282+github-actions[bot]@users.noreply.github.com" commit -qm "Play demo run ${{ github.run_number }}: raw screenshots" || exit 0
+          git push origin "HEAD:$GITHUB_REF_NAME"
