@@ -1,0 +1,77 @@
+appId: com.doseduck.app
+---
+- launchApp:
+    stopApp: true
+- extendedWaitUntil:
+    visible: "Hi Sam!"
+    timeout: 90000
+- waitForAnimationToEnd:
+    timeout: 6000
+- takeScreenshot: L01-today
+- scroll
+- waitForAnimationToEnd
+- takeScreenshot: L01b-today-scrolled
+- scroll
+- takeScreenshot: L01c-today-bottom
+- tapOn: "Medicines"
+- waitForAnimationToEnd
+- takeScreenshot: L02-medicines
+- tapOn:
+    text: "Metformin 500 mg"
+    optional: true
+- waitForAnimationToEnd:
+    timeout: 4000
+- takeScreenshot: L03-medicine
+- scroll
+- takeScreenshot: L03b-medicine-scrolled
+- scroll
+- takeScreenshot: L03c-medicine-bottom
+- back
+- waitForAnimationToEnd
+- tapOn: "Flock"
+- waitForAnimationToEnd:
+    timeout: 4000
+- takeScreenshot: L04-flock
+- scroll
+- takeScreenshot: L04b-flock-scrolled
+- tapOn:
+    text: "Dad"
+    optional: true
+- waitForAnimationToEnd:
+    timeout: 5000
+- takeScreenshot: L05-dad
+- scroll
+- takeScreenshot: L05b-dad-scrolled
+- back
+- waitForAnimationToEnd
+- tapOn: "Settings"
+- waitForAnimationToEnd
+- takeScreenshot: L06-settings
+- scroll
+- takeScreenshot: L06b-settings-2
+- scroll
+- takeScreenshot: L06c-settings-3
+- scroll
+- takeScreenshot: L06d-settings-4
+- tapOn: "Today"
+- waitForAnimationToEnd
+- tapOn:
+    text: ".*days in a row.*"
+    optional: true
+- waitForAnimationToEnd:
+    timeout: 5000
+- takeScreenshot: L07-history
+- scroll
+- takeScreenshot: L07b-history-scrolled
+- scrollUntilVisible:
+    element: "Dosey's pond"
+    direction: UP
+    optional: true
+- tapOn:
+    text: "Dosey's pond"
+    optional: true
+- waitForAnimationToEnd:
+    timeout: 5000
+- takeScreenshot: L08-pond
+- scroll
+- takeScreenshot: L08b-pond-scrolled

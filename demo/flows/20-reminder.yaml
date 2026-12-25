@@ -1,0 +1,19 @@
+appId: com.doseduck.app
+---
+- launchApp:
+    stopApp: true
+- extendedWaitUntil:
+    visible: "Hi Sam!"
+    timeout: 90000
+- openLink: ${REMINDER_LINK}
+- waitForAnimationToEnd:
+    timeout: 5000
+- takeScreenshot: ${P}09-reminder
+- takeScreenshot: ${P}09a-reminder
+- tapOn:
+    text: "Taken"
+    optional: true
+- takeScreenshot: ${P}10-thanks-early
+- waitForAnimationToEnd:
+    timeout: 3000
+- takeScreenshot: ${P}10-thanks

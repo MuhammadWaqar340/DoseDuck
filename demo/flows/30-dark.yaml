@@ -1,0 +1,49 @@
+appId: com.doseduck.app
+---
+- launchApp:
+    stopApp: true
+- extendedWaitUntil:
+    visible: "Hi Sam!"
+    timeout: 90000
+- waitForAnimationToEnd:
+    timeout: 6000
+- takeScreenshot: D01-today
+- scroll
+- takeScreenshot: D01b-today-scrolled
+- tapOn: "Medicines"
+- waitForAnimationToEnd
+- takeScreenshot: D02-medicines
+- tapOn:
+    text: "Metformin 500 mg"
+    optional: true
+- waitForAnimationToEnd:
+    timeout: 4000
+- takeScreenshot: D03-medicine
+- back
+- tapOn: "Flock"
+- waitForAnimationToEnd:
+    timeout: 4000
+- takeScreenshot: D04-flock
+- tapOn:
+    text: "Dad"
+    optional: true
+- waitForAnimationToEnd:
+    timeout: 5000
+- takeScreenshot: D05-dad
+- back
+- tapOn: "Settings"
+- waitForAnimationToEnd
+- takeScreenshot: D06-settings
+- tapOn: "Today"
+- tapOn:
+    text: ".*days in a row.*"
+    optional: true
+- waitForAnimationToEnd:
+    timeout: 5000
+- takeScreenshot: D07-history
+- tapOn:
+    text: "Dosey's pond"
+    optional: true
+- waitForAnimationToEnd:
+    timeout: 5000
+- takeScreenshot: D08-pond
