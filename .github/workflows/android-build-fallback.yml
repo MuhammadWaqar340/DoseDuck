@@ -36,7 +36,8 @@ jobs:
           distribution: temurin
           java-version: 17
 
-      - uses: android-actions/setup-android@v3
+      # ubuntu-latest already ships the Android SDK (ANDROID_HOME), as in android-native.yml.
+      # android-actions/setup-android failed there with the runner's newer sdkmanager.
 
       - name: Free disk space
         run: |
