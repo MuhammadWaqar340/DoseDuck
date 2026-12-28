@@ -26,8 +26,17 @@ jobs:
           sha256sum doseduck-test.apk
           BT=$(ls -d "$ANDROID_HOME"/build-tools/* | sort -V | tail -1)
           echo "build-tools: $BT"
-          "$BT/aapt2" dump badging doseduck-test.apk | grep -E "^(package|sdkVersion|targetSdkVersion|native-code|application-label)" || true
+          "$BT/aapt2" dump badging doseduck-test.apk | grep -E "^(package|minSdkVersion|sdkVersion|targetSdkVersion|native-code|application-label)" || true
           "$BT/apksigner" verify --verbose --print-certs doseduck-test.apk || echo "APKSIGNER FAILED"
           "$BT/zipalign" -c -P 16 -v 4 doseduck-test.apk | tail -3 || echo "ZIPALIGN CHECK FAILED"
           unzip -l doseduck-test.apk | tail -1
           unzip -l doseduck-test.apk | grep -E "lib/|META-INF/" | awk '{print $4}' | cut -d/ -f1-2 | sort | uniq -c
+      - name: Compare with the installed EAS build (19 Dec, e300e976)
+        run: |
+          curl -sSL -o old.apk "https://expo.dev/artifacts/eas/BLt67y7Sr1YDbnLCYWku6AyMHJBMHQyZDkD1Gtplz1M.apk"
+          ls -l old.apk
+          BT=$(ls -d "$ANDROID_HOME"/build-tools/* | sort -V | tail -1)
+          "$BT/aapt2" dump badging old.apk | grep -E "^(package|minSdkVersion|sdkVersion|targetSdkVersion|native-code)" || true
+          "$BT/apksigner" verify --print-certs old.apk 2>/dev/null | grep -E "Signer|Verified using" || true
+          "$BT/aapt2" dump badging doseduck-test.apk | grep -E "^(minSdkVersion|sdkVersion)" || true
+          "$BT/apksigner" verify --verbose doseduck-test.apk 2>&1 | grep -E "Verified using|WARNING: .*(v1|JAR)" | head -10
