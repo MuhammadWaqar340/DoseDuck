@@ -1,7 +1,7 @@
 import * as Notifications from 'expo-notifications';
 import { router, useLocalSearchParams } from 'expo-router';
 import { useEffect, useState } from 'react';
-import { Alert, ScrollView, useWindowDimensions, View } from 'react-native';
+import { ScrollView, useWindowDimensions, View } from 'react-native';
 import { useReducedMotion } from 'react-native-reanimated';
 import { SafeAreaView } from 'react-native-safe-area-context';
 
@@ -15,6 +15,7 @@ import { parseTime } from '@/lib/schedule';
 import { hasOwnVoice, playOwnVoice, speakAsDosey, stopVoice } from '@/lib/voice';
 import { useData } from '@/providers/data-provider';
 import { radius, spacing, useTheme } from '@/theme';
+import { showDialog } from '@/lib/dialog';
 
 const SKIP_REASONS = ['Felt sick', 'Ran out', 'Doctor said stop', 'Other'];
 
@@ -95,7 +96,7 @@ export default function Reminder() {
     if (isTest) {
       await wait(taken ? (reduceMotion ? 300 : HAPPY_MS) : 0);
       close();
-      Alert.alert('That was a test', 'Nothing was recorded. Real reminders look and sound just like this.');
+      showDialog('That was a test', 'Nothing was recorded. Real reminders look and sound just like this.');
       return;
     }
     try {
@@ -122,7 +123,7 @@ export default function Reminder() {
       }
     } catch (e) {
       setEnding(null);
-      Alert.alert('Could not save', e instanceof Error ? e.message : String(e));
+      showDialog('Could not save', e instanceof Error ? e.message : String(e));
     } finally {
       setBusy(false);
     }
@@ -154,7 +155,7 @@ export default function Reminder() {
       close();
     } catch (e) {
       setEnding(null);
-      Alert.alert('Could not snooze', e instanceof Error ? e.message : String(e));
+      showDialog('Could not snooze', e instanceof Error ? e.message : String(e));
     }
   }
 

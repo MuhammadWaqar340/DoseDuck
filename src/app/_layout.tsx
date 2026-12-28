@@ -7,6 +7,7 @@ import symbols from 'expo-symbols/androidWeights/regular';
 import { useEffect, useState } from 'react';
 import { Platform } from 'react-native';
 
+import { DialogHost } from '@/components/ui/dialog';
 import { configureNotifications } from '@/lib/reminders';
 import { loadVoiceStyle } from '@/lib/voice-style';
 import { AuthProvider, useAuth } from '@/providers/auth-provider';
@@ -92,6 +93,8 @@ export default function RootLayout() {
       <AuthProvider>
         <RootNavigator />
       </AuthProvider>
+      {/* DoseDuck's own confirm boxes and alerts (see src/lib/dialog.ts). */}
+      <DialogHost />
       <StatusBar style={scheme === 'dark' ? 'light' : 'dark'} />
     </ThemeProvider>
   );

@@ -1,7 +1,7 @@
 import DateTimePicker, { DateTimePickerAndroid } from '@react-native-community/datetimepicker';
 import { router, Stack, useLocalSearchParams } from 'expo-router';
 import { useEffect, useMemo, useState } from 'react';
-import { Alert, Platform, Pressable, Switch, View } from 'react-native';
+import { Platform, Pressable, Switch, View } from 'react-native';
 
 import { Screen } from '@/components/screen';
 import {
@@ -36,6 +36,7 @@ import {
 } from '@/lib/voice';
 import { useData } from '@/providers/data-provider';
 import { medicineColors, radius, spacing, useTheme } from '@/theme';
+import { showDialog } from '@/lib/dialog';
 
 export default function MedicineEditor() {
   const { colors } = useTheme();
@@ -202,7 +203,7 @@ export default function MedicineEditor() {
 
   function onDelete() {
     if (!existing) return;
-    Alert.alert('Delete medicine?', `${existing.name} and its history will be removed.`, [
+    showDialog('Delete medicine?', `${existing.name} and its history will be removed.`, [
       { text: 'Cancel', style: 'cancel' },
       {
         text: 'Delete',
@@ -212,7 +213,7 @@ export default function MedicineEditor() {
             await deleteMedicine(existing.id);
           } catch (e) {
             // Offline: medicine changes need a connection (only dose answers are queued).
-            Alert.alert('Could not delete', e instanceof Error ? e.message : String(e));
+            showDialog('Could not delete', e instanceof Error ? e.message : String(e));
             return;
           }
           deleteOwnVoice(existing.id);

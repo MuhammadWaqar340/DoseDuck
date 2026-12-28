@@ -6,11 +6,12 @@ import {
   useAudioRecorderState,
 } from 'expo-audio';
 import { useState } from 'react';
-import { Alert, View } from 'react-native';
+import { View } from 'react-native';
 
 import { AppText, Button, IconButton } from '@/components/ui';
 import { stopVoice } from '@/lib/voice';
 import { radius, spacing, useTheme } from '@/theme';
+import { showDialog } from '@/lib/dialog';
 
 type Props = {
   /** True when this medicine already has a saved (or pending) recording. */
@@ -32,7 +33,7 @@ export function VoiceRecorder({ hasRecording, onRecorded, onPlay, onDelete }: Pr
     try {
       const { granted } = await requestRecordingPermissionsAsync();
       if (!granted) {
-        Alert.alert('Microphone needed', 'Allow microphone access to record your own reminder.');
+        showDialog('Microphone needed', 'Allow microphone access to record your own reminder.');
         return;
       }
       stopVoice();
@@ -40,7 +41,7 @@ export function VoiceRecorder({ hasRecording, onRecorded, onPlay, onDelete }: Pr
       await recorder.prepareToRecordAsync();
       recorder.record();
     } catch (e) {
-      Alert.alert('Couldn’t start recording', e instanceof Error ? e.message : String(e));
+      showDialog('Couldn’t start recording', e instanceof Error ? e.message : String(e));
     } finally {
       setStarting(false);
     }

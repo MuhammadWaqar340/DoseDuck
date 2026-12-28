@@ -3,7 +3,7 @@ import * as Notifications from 'expo-notifications';
 import * as Updates from 'expo-updates';
 import { router } from 'expo-router';
 import { useEffect, useState } from 'react';
-import { Alert, Linking, Platform, View } from 'react-native';
+import { Linking, Platform, View } from 'react-native';
 
 import { AlarmSetupCard } from '@/components/alarm-setup';
 import { Screen } from '@/components/screen';
@@ -44,6 +44,7 @@ import { supabase } from '@/lib/supabase';
 import { useData } from '@/providers/data-provider';
 import { useAuth } from '@/providers/auth-provider';
 import { setThemePreference, spacing, useThemePreference, type ThemePreference } from '@/theme';
+import { showDialog } from '@/lib/dialog';
 
 const APPEARANCE: { value: ThemePreference; title: string; description: string; icon: IconName }[] = [
   { value: 'system', title: 'Automatic', description: 'Match your phone’s light or dark mode', icon: 'themeAuto' },
@@ -74,7 +75,7 @@ export default function Settings() {
     try {
       await updateProfile(patch);
     } catch (e) {
-      Alert.alert('Could not save', e instanceof Error ? e.message : String(e));
+      showDialog('Could not save', e instanceof Error ? e.message : String(e));
     }
   }
 
@@ -101,7 +102,7 @@ export default function Settings() {
     const first = medicines[0];
     if (hasDoseyAlarm && profile) {
       await testNativeAlarm(first, profile, 10);
-      Alert.alert(
+      showDialog(
         'Test scheduled',
         `Lock your phone. In 10 seconds ${profile.duck_name} will appear on the lock screen and speak. Nothing is recorded.`,
       );
@@ -132,28 +133,28 @@ export default function Settings() {
         channelId: CHANNEL_ID,
       },
     });
-    Alert.alert('Test scheduled', 'Lock your phone. Dosey will remind you in 10 seconds.');
+    showDialog('Test scheduled', 'Lock your phone. Dosey will remind you in 10 seconds.');
   }
 
   async function checkForUpdate() {
     if (!Updates.isEnabled) {
-      Alert.alert('Updates', 'This copy of DoseDuck can’t download updates.');
+      showDialog('Updates', 'This copy of DoseDuck can’t download updates.');
       return;
     }
     setCheckingUpdate(true);
     try {
       const check = await Updates.checkForUpdateAsync();
       if (!check.isAvailable) {
-        Alert.alert('You’re up to date', 'You have the newest version of DoseDuck.');
+        showDialog('You’re up to date', 'You have the newest version of DoseDuck.');
         return;
       }
       await Updates.fetchUpdateAsync();
-      Alert.alert('Update ready', 'DoseDuck will restart to finish updating.', [
+      showDialog('Update ready', 'DoseDuck will restart to finish updating.', [
         { text: 'Later', style: 'cancel' },
         { text: 'Restart now', onPress: () => Updates.reloadAsync().catch(() => {}) },
       ]);
     } catch (e) {
-      Alert.alert('Couldn’t check for updates', e instanceof Error ? e.message : String(e));
+      showDialog('Couldn’t check for updates', e instanceof Error ? e.message : String(e));
     } finally {
       setCheckingUpdate(false);
     }
@@ -184,7 +185,7 @@ export default function Settings() {
   /** Signing out cancels every reminder on this phone, so it asks first. */
   function confirmSignOut() {
     const duck = profile?.duck_name ?? 'Dosey';
-    Alert.alert(
+    showDialog(
       'Sign out?',
       `${duck} won’t remind you about any medicine on this phone until you sign in again. Doses you marked while offline are sent first.`,
       [
@@ -195,7 +196,7 @@ export default function Settings() {
   }
 
   function confirmDeleteAccount() {
-    Alert.alert(
+    showDialog(
       'Delete your account?',
       'This removes your medicines, history, voice recordings and family links for good. It can’t be undone. If you bought DoseDuck, you can restore it later on a new account with the same Google account.',
       [
@@ -217,7 +218,7 @@ export default function Settings() {
     } catch (e) {
       // Put this phone's reminders back, since the account is still there.
       await resyncReminders().catch(() => {});
-      Alert.alert('Could not delete your account', e instanceof Error ? e.message : String(e));
+      showDialog('Could not delete your account', e instanceof Error ? e.message : String(e));
     } finally {
       setDeleting(false);
     }
@@ -452,7 +453,7 @@ async function emailSupport() {
   try {
     await Linking.openURL(supportMailto(details));
   } catch {
-    Alert.alert('Email us', `No email app opened. Write to us at ${SUPPORT_EMAIL}.`);
+    showDialog('Email us', `No email app opened. Write to us at ${SUPPORT_EMAIL}.`);
   }
 }
 
@@ -461,7 +462,7 @@ async function openPage(url: string) {
   try {
     await Linking.openURL(url);
   } catch {
-    Alert.alert('Couldn’t open the page', url);
+    showDialog('Couldn’t open the page', url);
   }
 }
 

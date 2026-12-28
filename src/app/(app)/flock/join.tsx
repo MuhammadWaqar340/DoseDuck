@@ -1,6 +1,6 @@
 import { router } from 'expo-router';
 import { useState } from 'react';
-import { Alert, View } from 'react-native';
+import { View } from 'react-native';
 
 import { Dosey } from '@/components/dosey';
 import { Screen } from '@/components/screen';
@@ -8,6 +8,7 @@ import { AppText, Banner, Button, Field } from '@/components/ui';
 import { JOIN_MESSAGES, joinFlock } from '@/lib/flock';
 import { useData } from '@/providers/data-provider';
 import { spacing } from '@/theme';
+import { showDialog } from '@/lib/dialog';
 
 /** The caregiver side of an invite: enter the code a family member sent. */
 export default function JoinFlock() {
@@ -29,7 +30,7 @@ export default function JoinFlock() {
       await refresh();
       const status = await enableFamilyAlerts();
       router.back();
-      Alert.alert(
+      showDialog(
         'You’re in the flock',
         status === 'ok'
           ? 'You’ll get an alert on this phone if a dose is missed.'

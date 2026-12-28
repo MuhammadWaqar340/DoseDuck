@@ -1,6 +1,6 @@
 import { router } from 'expo-router';
 import { useEffect, useState } from 'react';
-import { Alert, Platform, View } from 'react-native';
+import { Platform, View } from 'react-native';
 
 import { Dosey } from '@/components/dosey';
 import { Screen } from '@/components/screen';
@@ -15,6 +15,7 @@ import {
 } from '@/lib/purchase';
 import { useData } from '@/providers/data-provider';
 import { radius, spacing, useTheme } from '@/theme';
+import { showDialog } from '@/lib/dialog';
 
 const FEATURES: { icon: IconName; label: string }[] = [
   { icon: 'alarm', label: 'Reminders that wake your screen' },
@@ -56,7 +57,7 @@ export default function Unlock() {
   async function thankYou() {
     await refresh();
     close();
-    Alert.alert('Thank you!', 'DoseDuck is yours for good. Dosey’s alarm, voice and family alerts are on.');
+    showDialog('Thank you!', 'DoseDuck is yours for good. Dosey’s alarm, voice and family alerts are on.');
   }
 
   async function buy() {
@@ -65,13 +66,13 @@ export default function Unlock() {
       const outcome = await buyLifetime();
       if (outcome === 'unlocked') await thankYou();
       else if (outcome === 'pending') {
-        Alert.alert(
+        showDialog(
           'Payment pending',
           'Google Play is still processing your payment. DoseDuck unlocks by itself once it goes through.',
         );
       }
     } catch (e) {
-      Alert.alert('Purchase not finished', message(e));
+      showDialog('Purchase not finished', message(e));
     } finally {
       setBusy(null);
     }
@@ -83,15 +84,15 @@ export default function Unlock() {
       const outcome = await restorePurchase();
       if (outcome === 'unlocked') await thankYou();
       else if (outcome === 'pending') {
-        Alert.alert('Payment pending', 'Google Play is still processing your payment. Try again a little later.');
+        showDialog('Payment pending', 'Google Play is still processing your payment. Try again a little later.');
       } else {
-        Alert.alert(
+        showDialog(
           'No purchase found',
           'This Google account hasn’t bought DoseDuck yet. If you paid with another Google account, switch to it in the Play Store and try again.',
         );
       }
     } catch (e) {
-      Alert.alert('Couldn’t restore', message(e));
+      showDialog('Couldn’t restore', message(e));
     } finally {
       setBusy(null);
     }
