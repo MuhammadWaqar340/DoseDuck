@@ -4,6 +4,9 @@ name: Check test APK
 
 on:
   workflow_dispatch:
+  push:
+    branches: ['claude/**']
+    paths: ['.github/workflows/check-test-apk.yml']
 
 permissions:
   contents: read
