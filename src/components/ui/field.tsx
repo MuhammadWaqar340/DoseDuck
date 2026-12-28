@@ -3,7 +3,7 @@ import { TextInput, View, type TextInputProps } from 'react-native';
 
 import { fontFamily, radius, spacing, type, useTheme } from '@/theme';
 
-import { AppText } from './text';
+import { AppText, MAX_FONT_SCALE } from './text';
 
 export function Field({
   label,
@@ -26,7 +26,7 @@ export function Field({
         placeholderTextColor={colors.textMuted}
         selectionColor={colors.primary}
         cursorColor={colors.primary}
-        maxFontSizeMultiplier={1.6}
+        maxFontSizeMultiplier={MAX_FONT_SCALE}
         onFocus={(e) => {
           setFocused(true);
           onFocus?.(e);
