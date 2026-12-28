@@ -50,6 +50,7 @@ function RootNavigator() {
         <Stack.Screen name="(app)" />
       </Stack.Protected>
       <Stack.Screen name="auth-callback" />
+      <Stack.Screen name="verify-code" />
     </Stack>
   );
 }
