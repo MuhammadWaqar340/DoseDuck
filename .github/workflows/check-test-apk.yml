@@ -1,0 +1,30 @@
+# Checks the APK on the test-latest release: is it a whole, signed APK, and for which
+# Android versions and processors. Prints a report only; changes nothing.
+name: Check test APK
+
+on:
+  workflow_dispatch:
+
+permissions:
+  contents: read
+
+jobs:
+  check:
+    runs-on: ubuntu-latest
+    steps:
+      - name: Download the release APK
+        env:
+          GH_TOKEN: ${{ secrets.GITHUB_TOKEN }}
+        run: gh release download test-latest --repo "${{ github.repository }}" --pattern doseduck-test.apk
+      - name: Report
+        run: |
+          ls -l doseduck-test.apk
+          file doseduck-test.apk
+          sha256sum doseduck-test.apk
+          BT=$(ls -d "$ANDROID_HOME"/build-tools/* | sort -V | tail -1)
+          echo "build-tools: $BT"
+          "$BT/aapt2" dump badging doseduck-test.apk | grep -E "^(package|sdkVersion|targetSdkVersion|native-code|application-label)" || true
+          "$BT/apksigner" verify --verbose --print-certs doseduck-test.apk || echo "APKSIGNER FAILED"
+          "$BT/zipalign" -c -P 16 -v 4 doseduck-test.apk | tail -3 || echo "ZIPALIGN CHECK FAILED"
+          unzip -l doseduck-test.apk | tail -1
+          unzip -l doseduck-test.apk | grep -E "lib/|META-INF/" | awk '{print $4}' | cut -d/ -f1-2 | sort | uniq -c
