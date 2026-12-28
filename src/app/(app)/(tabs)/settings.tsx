@@ -181,6 +181,19 @@ export default function Settings() {
     if (error) await supabase.auth.signOut({ scope: 'local' });
   }
 
+  /** Signing out cancels every reminder on this phone, so it asks first. */
+  function confirmSignOut() {
+    const duck = profile?.duck_name ?? 'Dosey';
+    Alert.alert(
+      'Sign out?',
+      `${duck} won’t remind you about any medicine on this phone until you sign in again. Doses you marked while offline are sent first.`,
+      [
+        { text: 'Cancel', style: 'cancel' },
+        { text: 'Sign out', style: 'destructive', onPress: () => signOut().catch((e) => console.warn('Sign-out failed', e)) },
+      ],
+    );
+  }
+
   function confirmDeleteAccount() {
     Alert.alert(
       'Delete your account?',
@@ -375,7 +388,7 @@ export default function Settings() {
           <Divider />
           <ListRow icon="key" title="Change password" onPress={() => router.push('/update-password')} />
           <Divider />
-          <ListRow icon="signOut" title="Sign out" destructive onPress={signOut} right={null} />
+          <ListRow icon="signOut" title="Sign out" destructive onPress={confirmSignOut} right={null} />
         </Card>
         <Button
           title="Delete account"

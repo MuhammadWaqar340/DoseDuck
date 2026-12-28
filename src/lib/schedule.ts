@@ -121,6 +121,17 @@ export function buildDayDoses(
   return doses.sort((a, b) => a.scheduledFor.getTime() - b.scheduledFor.getTime());
 }
 
+/** Marking a dose more than this many minutes before its time asks first. */
+export const EARLY_ANSWER_MINUTES = 60;
+
+/**
+ * True when a dose is still far enough ahead that Taken or Skip is probably a mis-tap:
+ * answering it stops its reminder, so the real dose could be missed.
+ */
+export function isAnsweringEarly(scheduledFor: Date, now: Date = new Date()): boolean {
+  return scheduledFor.getTime() - now.getTime() > EARLY_ANSWER_MINUTES * 60_000;
+}
+
 /** A reminder time as the editor holds it. */
 export type ScheduleDraft = { time_of_day: string; weekdays: number[] };
 

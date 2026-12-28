@@ -22,7 +22,14 @@ import { doseDetail, medicineLabel, moodLine, type DuckMood } from '@/lib/dosey'
 import { useStreak } from '@/lib/history';
 import { useWelcomeOnce } from '@/lib/onboarding';
 import { formatTrialEnd, hasFullAccess, isPurchased, trialDaysLeft } from '@/lib/plan';
-import { buildDayDoses, isCourseOver, needsRefill, type DoseState, type TodayDose } from '@/lib/schedule';
+import {
+  buildDayDoses,
+  isAnsweringEarly,
+  isCourseOver,
+  needsRefill,
+  type DoseState,
+  type TodayDose,
+} from '@/lib/schedule';
 import { useData } from '@/providers/data-provider';
 import { radius, spacing, useTheme } from '@/theme';
 
@@ -66,6 +73,28 @@ export default function Today() {
   const mood = pickMood(doses, lowStock.length > 0);
   const duckName = profile?.duck_name ?? 'Dosey';
   const takenCount = doses.filter((d) => d.state === 'taken').length;
+
+  /**
+   * Taken or Skip on a dose that is still more than an hour away asks first: answering
+   * it stops its reminder, so a tap on the wrong row could mean the real dose is missed.
+   */
+  function answer(dose: TodayDose, status: 'taken' | 'skipped') {
+    if (!isAnsweringEarly(dose.scheduledFor)) {
+      mark(dose, status);
+      return;
+    }
+    const time = dose.scheduledFor.toLocaleTimeString([], { hour: 'numeric', minute: '2-digit' });
+    const name = medicineLabel(dose.medicine);
+    const taken = status === 'taken';
+    Alert.alert(
+      taken ? 'Mark as taken early?' : 'Skip this dose early?',
+      `${name} is due at ${time}. If you ${taken ? 'mark it taken' : 'skip it'} now, ${duckName} won’t remind you at ${time}.`,
+      [
+        { text: 'Cancel', style: 'cancel' },
+        { text: taken ? 'Mark as taken' : 'Skip it', onPress: () => mark(dose, status) },
+      ],
+    );
+  }
 
   async function mark(dose: TodayDose, status: 'taken' | 'skipped') {
     setBusy(dose.key);
@@ -215,8 +244,8 @@ export default function Today() {
           key={dose.key}
           dose={dose}
           busy={busy === dose.key}
-          onTaken={() => mark(dose, 'taken')}
-          onSkip={() => mark(dose, 'skipped')}
+          onTaken={() => answer(dose, 'taken')}
+          onSkip={() => answer(dose, 'skipped')}
           onUndo={() => undo(dose)}
         />
       ))}

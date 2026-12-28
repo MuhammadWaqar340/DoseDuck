@@ -1,7 +1,7 @@
 import * as Notifications from 'expo-notifications';
 import { router, useLocalSearchParams } from 'expo-router';
 import { useEffect, useState } from 'react';
-import { Alert, View } from 'react-native';
+import { Alert, ScrollView, useWindowDimensions, View } from 'react-native';
 import { useReducedMotion } from 'react-native-reanimated';
 import { SafeAreaView } from 'react-native-safe-area-context';
 
@@ -38,6 +38,12 @@ export default function Reminder() {
   // Set when Taken or Snooze is pressed: Dosey reacts before the screen moves on.
   const [ending, setEnding] = useState<'happy' | 'sleepy' | null>(null);
   const reduceMotion = useReducedMotion();
+  const { height, fontScale } = useWindowDimensions();
+  // Dosey gives up room on short screens and with large text, so the medicine and the
+  // buttons always fit; anything that still doesn't fit scrolls.
+  const doseySize = Math.round(Math.max(120, Math.min(216, height * 0.27)) * (fontScale > 1.3 ? 0.75 : 1));
+  // Side by side, two big-text labels would each wrap into a tall, narrow button.
+  const stackButtons = fontScale >= 1.5;
 
   // Once Dosey turns sad, the line changes too: Dosey is still sick and the dose still waits.
   const stage = waitingMood === 'hopeful' ? 'due' : 'late';
@@ -168,70 +174,73 @@ export default function Reminder() {
   const time = scheduledFor.toLocaleTimeString([], { hour: 'numeric', minute: '2-digit' });
 
   return (
-    <SafeAreaView style={{ flex: 1, backgroundColor: colors.pond, paddingHorizontal: spacing.xl }}>
+    <SafeAreaView style={{ flex: 1, backgroundColor: colors.pond }}>
       <PondGradient />
-      <View style={{ flex: 1, alignItems: 'center', justifyContent: 'center', gap: spacing.md }}>
-        <ReminderDosey mood={ending ?? waitingMood} size={216} />
-        <AppText variant="overline" color="accent" center>
-          {isTest ? `Test reminder · ${time}` : `Time for your medicine · ${time}`}
-        </AppText>
-        <AppText variant="display" color="onPond" center accessibilityRole="header">
-          {medicineLabel(medicine)}
-        </AppText>
-        <AppText variant="subtitle" color="onPondMuted" center>
-          {doseDetail(medicine)}
-        </AppText>
-        {message ? (
-          <View
-            style={{
-              backgroundColor: 'rgba(255,255,255,0.12)',
-              borderRadius: radius.lg,
-              paddingHorizontal: spacing.lg,
-              paddingVertical: spacing.md,
-              marginTop: spacing.sm,
-            }}>
-            <AppText color="onPond" center style={{ fontSize: 19, lineHeight: 27 }}>
-              {message}
-            </AppText>
-          </View>
-        ) : null}
-      </View>
-
-      {askReason ? (
-        <View style={{ gap: spacing.md, paddingBottom: spacing.xl }}>
-          <AppText variant="headline" color="onPond" center>
-            Why are you skipping?
+      <ScrollView
+        style={{ flex: 1 }}
+        contentContainerStyle={{ flexGrow: 1, paddingHorizontal: spacing.xl, paddingTop: spacing.lg }}
+        showsVerticalScrollIndicator={false}>
+        <View style={{ flex: 1, alignItems: 'center', justifyContent: 'center', gap: spacing.md }}>
+          <ReminderDosey mood={ending ?? waitingMood} size={doseySize} />
+          <AppText variant="overline" color="accent" center>
+            {isTest ? `Test reminder · ${time}` : `Time for your medicine · ${time}`}
           </AppText>
-          {SKIP_REASONS.map((r) => (
-            <Button key={r} title={r} variant="outlineOnPond" onPress={() => act('skipped', r)} disabled={busy} />
-          ))}
-          <Button title="Back" icon="back" variant="ghostOnPond" onPress={() => setAskReason(false)} />
+          <AppText variant="display" color="onPond" center accessibilityRole="header">
+            {medicineLabel(medicine)}
+          </AppText>
+          <AppText variant="subtitle" color="onPondMuted" center>
+            {doseDetail(medicine)}
+          </AppText>
+          {message ? (
+            <View
+              style={{
+                backgroundColor: 'rgba(255,255,255,0.12)',
+                borderRadius: radius.lg,
+                paddingHorizontal: spacing.lg,
+                paddingVertical: spacing.md,
+                marginTop: spacing.sm,
+              }}>
+              <AppText color="onPond" center style={{ fontSize: 19, lineHeight: 27 }}>
+                {message}
+              </AppText>
+            </View>
+          ) : null}
         </View>
-      ) : (
-        <View style={{ gap: spacing.md, paddingBottom: spacing.xl }}>
-          <Button title="Taken" icon="check" variant="accent" size="lg" onPress={() => act('taken')} disabled={ending === 'sleepy'} />
-          <View style={{ flexDirection: 'row', gap: spacing.md }}>
-            <Button
-              title={`Snooze ${profile?.snooze_minutes ?? 10} min`}
-              icon="snooze"
-              variant="outlineOnPond"
-              onPress={snooze}
-              disabled={!!ending}
-              fit
-              style={{ flex: 1, paddingHorizontal: spacing.md }}
-            />
-            <Button
-              title="Skip"
-              icon="skip"
-              variant="outlineOnPond"
-              onPress={() => setAskReason(true)}
-              disabled={!!ending}
-              fit
-              style={{ flex: 1, paddingHorizontal: spacing.md }}
-            />
+
+        {askReason ? (
+          <View style={{ gap: spacing.md, paddingTop: spacing.lg, paddingBottom: spacing.xl }}>
+            <AppText variant="headline" color="onPond" center>
+              Why are you skipping?
+            </AppText>
+            {SKIP_REASONS.map((r) => (
+              <Button key={r} title={r} variant="outlineOnPond" onPress={() => act('skipped', r)} disabled={busy} />
+            ))}
+            <Button title="Back" icon="back" variant="ghostOnPond" onPress={() => setAskReason(false)} />
           </View>
-        </View>
-      )}
+        ) : (
+          <View style={{ gap: spacing.md, paddingTop: spacing.lg, paddingBottom: spacing.xl }}>
+            <Button title="Taken" icon="check" variant="accent" size="lg" onPress={() => act('taken')} disabled={ending === 'sleepy'} />
+            <View style={{ flexDirection: stackButtons ? 'column' : 'row', gap: spacing.md }}>
+              <Button
+                title={`Snooze ${profile?.snooze_minutes ?? 10} min`}
+                icon="snooze"
+                variant="outlineOnPond"
+                onPress={snooze}
+                disabled={!!ending}
+                style={stackButtons ? undefined : { flex: 1, paddingHorizontal: spacing.md }}
+              />
+              <Button
+                title="Skip"
+                icon="skip"
+                variant="outlineOnPond"
+                onPress={() => setAskReason(true)}
+                disabled={!!ending}
+                style={stackButtons ? undefined : { flex: 1, paddingHorizontal: spacing.md }}
+              />
+            </View>
+          </View>
+        )}
+      </ScrollView>
     </SafeAreaView>
   );
 }

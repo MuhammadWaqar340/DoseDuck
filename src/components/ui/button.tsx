@@ -64,8 +64,6 @@ export type ButtonProps = {
   disabled?: boolean;
   accessibilityLabel?: string;
   style?: StyleProp<ViewStyle>;
-  /** Shrink the label a little instead of cutting it off when the button is narrow. */
-  fit?: boolean;
 };
 
 export function Button({
@@ -78,7 +76,6 @@ export function Button({
   disabled,
   accessibilityLabel,
   style,
-  fit,
 }: ButtonProps) {
   const { colors, shadows } = useTheme();
   const v = VARIANTS[variant];
@@ -123,14 +120,13 @@ export function Button({
       {loading ? (
         <ActivityIndicator color={fg} />
       ) : (
-        <View style={{ flexDirection: 'row', alignItems: 'center', gap: spacing.sm }}>
+        <View style={{ flexDirection: 'row', alignItems: 'center', gap: spacing.sm, paddingVertical: spacing.xs }}>
           {icon ? <Icon name={icon} size={s.icon} color={fg} /> : null}
+          {/* Large text wraps onto a second line instead of being shrunk or cut off. */}
           <AppText
             variant={size === 'hero' ? 'headline' : s.text}
-            numberOfLines={1}
-            adjustsFontSizeToFit={fit}
-            minimumFontScale={fit ? 0.7 : undefined}
-            style={{ color: fg, flexShrink: 1 }}>
+            numberOfLines={2}
+            style={{ color: fg, flexShrink: 1, textAlign: 'center' }}>
             {title}
           </AppText>
         </View>

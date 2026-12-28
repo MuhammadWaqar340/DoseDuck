@@ -5,6 +5,7 @@ import { describe, it } from 'node:test';
 import {
   buildDayDoses,
   doseUnits,
+  isAnsweringEarly,
   isCourseOver,
   localDateString,
   needsRefill,
@@ -97,6 +98,17 @@ describe('buildDayDoses', () => {
       ],
     });
     assert.deepEqual(buildDayDoses([m], [], day, day).map((d) => d.schedule.id), ['a', 'b']);
+  });
+});
+
+describe('isAnsweringEarly', () => {
+  it('asks only when the dose is more than an hour away', () => {
+    const dose = at(2026, 12, 28, 21, 0);
+    assert.equal(isAnsweringEarly(dose, at(2026, 12, 28, 8, 0)), true);
+    assert.equal(isAnsweringEarly(dose, at(2026, 12, 28, 19, 59)), true);
+    assert.equal(isAnsweringEarly(dose, at(2026, 12, 28, 20, 0)), false);
+    assert.equal(isAnsweringEarly(dose, at(2026, 12, 28, 20, 30)), false);
+    assert.equal(isAnsweringEarly(dose, at(2026, 12, 28, 22, 0)), false);
   });
 });
 
