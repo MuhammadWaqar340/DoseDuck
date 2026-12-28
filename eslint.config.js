@@ -10,7 +10,7 @@ module.exports = defineConfig([
     ignores: ['dist/*', '.expo/*', 'android/*', 'ios/*', 'scripts/brand/*', 'supabase/functions/**'],
   },
   {
-    // The phone's default alert box ignores DoseDuck's colours, font and dark mode.
+    // The phone's default alert box and spinner ignore DoseDuck's colours, font and dark mode.
     rules: {
       'no-restricted-imports': [
         'error',
@@ -20,6 +20,11 @@ module.exports = defineConfig([
               name: 'react-native',
               importNames: ['Alert'],
               message: 'Use showDialog from @/lib/dialog, which matches the app’s look.',
+            },
+            {
+              name: 'react-native',
+              importNames: ['ActivityIndicator'],
+              message: 'Use LoadingDots or DoseyLoader from @/components/ui, DoseDuck’s own loader.',
             },
           ],
         },

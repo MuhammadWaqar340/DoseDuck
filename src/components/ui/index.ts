@@ -5,3 +5,4 @@ export { Field } from './field';
 export { Icon, type IconName } from './icon';
 export { AppText, ErrorText, MAX_FONT_SCALE, type AppTextProps } from './text';
 export { DialogHost } from './dialog';
+export { DoseyLoader, LoadingDots } from './loader';

@@ -12,6 +12,7 @@ import {
   Banner,
   Button,
   Card,
+  DoseyLoader,
   Icon,
   ProgressBar,
   SectionHeader,
@@ -127,7 +128,7 @@ export default function Today() {
   const today = now.toLocaleDateString([], { weekday: 'long', day: 'numeric', month: 'long' });
 
   return (
-    <Screen refreshControl={<RefreshControl refreshing={isLoading} onRefresh={refresh} colors={[colors.primary]} />}>
+    <Screen refreshControl={<RefreshControl refreshing={isLoading && medicines.length > 0} onRefresh={refresh} colors={[colors.primary]} />}>
       <View style={{ flexDirection: 'row', alignItems: 'center', gap: spacing.md }}>
         <View style={{ flex: 1 }}>
           <AppText variant="overline" muted>
@@ -202,6 +203,15 @@ export default function Today() {
           {`${medicineLabel(m)} is running low: ${m.pill_count} left. Time to refill.`}
         </Banner>
       ))}
+
+{isLoading && medicines.length === 0 ? (
+        <Card style={{ flexDirection: 'row', alignItems: 'center', gap: spacing.md }}>
+          <DoseyLoader variant="inline" label="Loading your medicines" />
+          <AppText variant="label" style={{ flex: 1 }}>
+            Loading your medicines
+          </AppText>
+        </Card>
+      ) : null}
 
       {!isLoading && medicines.length === 0 ? (
         <Card style={{ alignItems: 'center', paddingVertical: spacing.xl }}>
