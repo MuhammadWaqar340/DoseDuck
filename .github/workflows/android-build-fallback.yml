@@ -26,6 +26,13 @@ jobs:
     steps:
       - uses: actions/checkout@v4
 
+      # First, before setup-node and setup-java: they install into $AGENT_TOOLSDIRECTORY,
+      # and clearing it afterwards left JAVA_HOME pointing at a deleted folder.
+      - name: Free disk space
+        run: |
+          sudo rm -rf /usr/share/dotnet /opt/ghc /usr/local/share/boost "$AGENT_TOOLSDIRECTORY"
+          df -h
+
       - uses: actions/setup-node@v4
         with:
           node-version: 22
@@ -36,12 +43,8 @@ jobs:
           distribution: temurin
           java-version: 17
 
-      - uses: android-actions/setup-android@v3
-
-      - name: Free disk space
-        run: |
-          sudo rm -rf /usr/share/dotnet /opt/ghc /usr/local/share/boost "$AGENT_TOOLSDIRECTORY"
-          df -h
+      # ubuntu-latest already ships the Android SDK (ANDROID_HOME), as in android-native.yml.
+      # android-actions/setup-android failed there with the runner's newer sdkmanager.
 
       - uses: expo/expo-github-action@v8
         with:
