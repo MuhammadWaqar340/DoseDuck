@@ -1,15 +1,15 @@
 import * as Linking from 'expo-linking';
+import { router } from 'expo-router';
 import { useState } from 'react';
 
 import { Screen } from '@/components/screen';
-import { AppText, Banner, Button, ErrorText, Field } from '@/components/ui';
+import { AppText, Button, ErrorText, Field } from '@/components/ui';
 import { supabase } from '@/lib/supabase';
 
 export default function ForgotPassword() {
   const [email, setEmail] = useState('');
   const [loading, setLoading] = useState(false);
   const [error, setError] = useState<string | null>(null);
-  const [sent, setSent] = useState(false);
 
   async function onSubmit() {
     setError(null);
@@ -20,7 +20,8 @@ export default function ForgotPassword() {
     });
     setLoading(false);
     if (e) return setError(e.message);
-    setSent(true);
+    // The email has a code to type in (works when it's read on a computer) and a link.
+    router.push({ pathname: '/verify-code', params: { email: email.trim(), kind: 'reset' } });
   }
 
   return (
@@ -28,25 +29,17 @@ export default function ForgotPassword() {
       <AppText variant="title" accessibilityRole="header">
         Reset password
       </AppText>
-      {sent ? (
-        <Banner tone="success" icon="mail" title="Check your email">
-          If an account exists for {email.trim()}, a reset link is on its way. Open it on this phone.
-        </Banner>
-      ) : (
-        <>
-          <AppText muted>We&apos;ll email you a link to choose a new password.</AppText>
-          <Field
-            label="Email"
-            value={email}
-            onChangeText={setEmail}
-            autoCapitalize="none"
-            keyboardType="email-address"
-            autoComplete="email"
-          />
-          <ErrorText message={error} />
-          <Button title="Send reset link" icon="mail" size="lg" onPress={onSubmit} loading={loading} />
-        </>
-      )}
+      <AppText muted>We&apos;ll email you a code to choose a new password.</AppText>
+      <Field
+        label="Email"
+        value={email}
+        onChangeText={setEmail}
+        autoCapitalize="none"
+        keyboardType="email-address"
+        autoComplete="email"
+      />
+      <ErrorText message={error} />
+      <Button title="Send reset email" icon="mail" size="lg" onPress={onSubmit} loading={loading} />
     </Screen>
   );
 }
