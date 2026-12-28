@@ -1,6 +1,6 @@
 import { router } from 'expo-router';
 import { useEffect, useState } from 'react';
-import { Alert, Pressable, RefreshControl, Share, View } from 'react-native';
+import { Pressable, RefreshControl, Share, View } from 'react-native';
 
 import { FlockAvatar } from '@/components/flock/avatar';
 import { OfflineBanner } from '@/components/offline-banner';
@@ -23,6 +23,7 @@ import { loadCached } from '@/lib/offline-cache';
 import { startOfDay } from '@/lib/schedule';
 import { useData } from '@/providers/data-provider';
 import { fontFamily, spacing, useTheme } from '@/theme';
+import { showDialog } from '@/lib/dialog';
 
 const SHARE_OPTIONS: { value: FlockShare; label: string }[] = [
   { value: 'missed_only', label: 'Only missed doses' },
@@ -84,7 +85,7 @@ export default function Flock() {
     try {
       await task();
     } catch (e) {
-      Alert.alert('Something went wrong', errorText(e));
+      showDialog('Something went wrong', errorText(e));
     } finally {
       setBusy(null);
     }
@@ -123,7 +124,7 @@ export default function Flock() {
     });
 
   const confirmRemove = (m: FlockMember) =>
-    Alert.alert(`Remove ${memberName(m)}?`, 'They will stop getting alerts and lose access to your doses.', [
+    showDialog(`Remove ${memberName(m)}?`, 'They will stop getting alerts and lose access to your doses.', [
       { text: 'Cancel', style: 'cancel' },
       {
         text: 'Remove',

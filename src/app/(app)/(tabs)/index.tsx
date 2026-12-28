@@ -1,6 +1,6 @@
 import { router } from 'expo-router';
 import { useEffect, useMemo, useState } from 'react';
-import { Alert, Pressable, RefreshControl, View } from 'react-native';
+import { Pressable, RefreshControl, View } from 'react-native';
 
 import { AlarmSetupCard } from '@/components/alarm-setup';
 import { Dosey } from '@/components/dosey';
@@ -32,6 +32,7 @@ import {
 } from '@/lib/schedule';
 import { useData } from '@/providers/data-provider';
 import { radius, spacing, useTheme } from '@/theme';
+import { showDialog } from '@/lib/dialog';
 
 const STATE: Record<DoseState, { tone: StatusTone; label: string }> = {
   taken: { tone: 'taken', label: 'Taken' },
@@ -86,7 +87,7 @@ export default function Today() {
     const time = dose.scheduledFor.toLocaleTimeString([], { hour: 'numeric', minute: '2-digit' });
     const name = medicineLabel(dose.medicine);
     const taken = status === 'taken';
-    Alert.alert(
+    showDialog(
       taken ? 'Mark as taken early?' : 'Skip this dose early?',
       `${name} is due at ${time}. If you ${taken ? 'mark it taken' : 'skip it'} now, ${duckName} won’t remind you at ${time}.`,
       [
@@ -107,7 +108,7 @@ export default function Today() {
         status,
       });
     } catch (e) {
-      Alert.alert('Could not save', e instanceof Error ? e.message : String(e));
+      showDialog('Could not save', e instanceof Error ? e.message : String(e));
     } finally {
       setBusy(null);
     }

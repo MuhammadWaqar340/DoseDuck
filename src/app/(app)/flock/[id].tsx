@@ -1,6 +1,6 @@
 import { Stack, router, useLocalSearchParams } from 'expo-router';
 import { useEffect, useMemo, useState } from 'react';
-import { Alert, RefreshControl, Switch, View } from 'react-native';
+import { RefreshControl, Switch, View } from 'react-native';
 
 import { OfflineBanner } from '@/components/offline-banner';
 import { Screen } from '@/components/screen';
@@ -23,6 +23,7 @@ import { loadCached } from '@/lib/offline-cache';
 import { buildDayDoses, endOfDay, startOfDay, type DoseState } from '@/lib/schedule';
 import { useData } from '@/providers/data-provider';
 import { spacing, useTheme } from '@/theme';
+import { showDialog } from '@/lib/dialog';
 
 const STATE: Record<DoseState, { tone: StatusTone; label: string }> = {
   taken: { tone: 'taken', label: 'Taken' },
@@ -113,7 +114,7 @@ export default function FlockMemberScreen() {
       await setCaregiverPrefs(member.link_id, member.alerts_enabled, nickname.trim() || null);
       await refresh();
     } catch (e) {
-      Alert.alert('Could not save', e instanceof Error ? e.message : String(e));
+      showDialog('Could not save', e instanceof Error ? e.message : String(e));
     }
   }
 
@@ -124,7 +125,7 @@ export default function FlockMemberScreen() {
       await setCaregiverPrefs(member.link_id, on, member.nickname);
       await refresh();
     } catch (e) {
-      Alert.alert('Could not save', e instanceof Error ? e.message : String(e));
+      showDialog('Could not save', e instanceof Error ? e.message : String(e));
     } finally {
       setBusy(false);
     }
@@ -132,7 +133,7 @@ export default function FlockMemberScreen() {
 
   function confirmLeave() {
     if (!member) return;
-    Alert.alert(`Stop looking after ${name}?`, 'You will stop getting their alerts.', [
+    showDialog(`Stop looking after ${name}?`, 'You will stop getting their alerts.', [
       { text: 'Cancel', style: 'cancel' },
       {
         text: 'Stop',
@@ -143,7 +144,7 @@ export default function FlockMemberScreen() {
             await refresh();
             router.back();
           } catch (e) {
-            Alert.alert('Could not remove', e instanceof Error ? e.message : String(e));
+            showDialog('Could not remove', e instanceof Error ? e.message : String(e));
           }
         },
       },

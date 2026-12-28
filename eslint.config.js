@@ -9,4 +9,21 @@ module.exports = defineConfig([
     // supabase/functions are Deno Edge Functions, checked by Supabase when deployed.
     ignores: ['dist/*', '.expo/*', 'android/*', 'ios/*', 'scripts/brand/*', 'supabase/functions/**'],
   },
+  {
+    // The phone's default alert box ignores DoseDuck's colours, font and dark mode.
+    rules: {
+      'no-restricted-imports': [
+        'error',
+        {
+          paths: [
+            {
+              name: 'react-native',
+              importNames: ['Alert'],
+              message: 'Use showDialog from @/lib/dialog, which matches the app’s look.',
+            },
+          ],
+        },
+      ],
+    },
+  },
 ]);

@@ -1,10 +1,10 @@
 import { router } from 'expo-router';
 import { useState } from 'react';
-import { Alert } from 'react-native';
 
 import { Screen } from '@/components/screen';
 import { AppText, Button, ErrorText, Field } from '@/components/ui';
 import { supabase } from '@/lib/supabase';
+import { showDialog } from '@/lib/dialog';
 
 export default function UpdatePassword() {
   const [password, setPassword] = useState('');
@@ -21,7 +21,7 @@ export default function UpdatePassword() {
     // From Settings: go back there. From a reset link: open the app.
     if (router.canGoBack()) {
       router.back();
-      Alert.alert('Password changed', 'Use your new password next time you sign in.');
+      showDialog('Password changed', 'Use your new password next time you sign in.');
     } else {
       router.replace('/');
     }
