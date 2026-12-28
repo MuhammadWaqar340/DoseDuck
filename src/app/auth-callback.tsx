@@ -1,9 +1,9 @@
 import { router, useLocalSearchParams } from 'expo-router';
 import { useEffect, useState } from 'react';
-import { ActivityIndicator, View } from 'react-native';
+import { View } from 'react-native';
 
 import { Dosey } from '@/components/dosey';
-import { AppText, Button } from '@/components/ui';
+import { AppText, Button, DoseyLoader } from '@/components/ui';
 import { supabase } from '@/lib/supabase';
 import { spacing, useTheme } from '@/theme';
 
@@ -57,7 +57,17 @@ export default function AuthCallback() {
           <Button title="Back to sign in" onPress={() => router.replace('/sign-in')} />
         </>
       ) : (
-        <ActivityIndicator size="large" color={colors.primary} />
+        <>
+          <DoseyLoader label="Signing you in" />
+          <View style={{ alignItems: 'center', gap: spacing.xs }}>
+            <AppText variant="bodyStrong" center>
+              Signing you in
+            </AppText>
+            <AppText variant="caption" muted center>
+              This only takes a moment
+            </AppText>
+          </View>
+        </>
       )}
     </View>
   );

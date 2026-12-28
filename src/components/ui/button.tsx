@@ -1,8 +1,9 @@
-import { ActivityIndicator, Pressable, View, type StyleProp, type ViewStyle } from 'react-native';
+import { Pressable, View, type StyleProp, type ViewStyle } from 'react-native';
 
 import { radius, spacing, touch, useTheme, type ColorName, type Shadows } from '@/theme';
 
 import { Icon, type IconName } from './icon';
+import { LoadingDots } from './loader';
 import { AppText } from './text';
 
 export type ButtonVariant =
@@ -118,7 +119,7 @@ export function Button({
         style,
       ]}>
       {loading ? (
-        <ActivityIndicator color={fg} />
+        <LoadingDots color={fg} />
       ) : (
         <View style={{ flexDirection: 'row', alignItems: 'center', gap: spacing.sm, paddingVertical: spacing.xs }}>
           {icon ? <Icon name={icon} size={s.icon} color={fg} /> : null}

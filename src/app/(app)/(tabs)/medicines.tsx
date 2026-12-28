@@ -3,7 +3,7 @@ import { Pressable, RefreshControl, View } from 'react-native';
 
 import { OfflineBanner } from '@/components/offline-banner';
 import { Screen } from '@/components/screen';
-import { AppText, Button, Card, Icon, IconButton, StatusPill } from '@/components/ui';
+import { AppText, Button, Card, DoseyLoader, Icon, IconButton, StatusPill } from '@/components/ui';
 import { FORMS, medicineLabel } from '@/lib/dosey';
 import { describeWeekdays, formatScheduleTime, isCourseOver, needsRefill } from '@/lib/schedule';
 import { useData } from '@/providers/data-provider';
@@ -14,7 +14,7 @@ export default function Medicines() {
   const { medicines, isLoading, refresh } = useData();
 
   return (
-    <Screen refreshControl={<RefreshControl refreshing={isLoading} onRefresh={refresh} colors={[colors.primary]} />}>
+    <Screen refreshControl={<RefreshControl refreshing={isLoading && medicines.length > 0} onRefresh={refresh} colors={[colors.primary]} />}>
       <View style={{ flexDirection: 'row', alignItems: 'center', justifyContent: 'space-between' }}>
         <AppText variant="title" accessibilityRole="header">
           Medicines
@@ -25,6 +25,15 @@ export default function Medicines() {
       </View>
 
       <OfflineBanner />
+
+{isLoading && medicines.length === 0 ? (
+        <Card style={{ flexDirection: 'row', alignItems: 'center', gap: spacing.md }}>
+          <DoseyLoader variant="inline" label="Loading your medicines" />
+          <AppText variant="label" style={{ flex: 1 }}>
+            Loading your medicines
+          </AppText>
+        </Card>
+      ) : null}
 
       {medicines.length === 0 && !isLoading ? (
         <Card style={{ alignItems: 'center', paddingVertical: spacing.xl }}>
