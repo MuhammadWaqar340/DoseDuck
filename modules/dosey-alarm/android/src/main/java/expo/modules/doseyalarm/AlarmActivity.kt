@@ -18,6 +18,9 @@ import android.widget.FrameLayout
 import android.widget.LinearLayout
 import android.widget.ScrollView
 import android.widget.TextView
+import androidx.core.view.ViewCompat
+import androidx.core.view.WindowCompat
+import androidx.core.view.WindowInsetsCompat
 import java.util.Date
 
 /**
@@ -95,8 +98,19 @@ class AlarmActivity : Activity() {
       )
     }
     window.addFlags(WindowManager.LayoutParams.FLAG_KEEP_SCREEN_ON)
-    window.statusBarColor = POND
-    window.navigationBarColor = POND_2
+    // Edge to edge on every Android version, as Android 15 and newer require: the pond
+    // fills the screen behind the system bars, and buildLayout() pads the content by the
+    // bars' real size so Taken and Skip never sit under the navigation bar.
+    WindowCompat.setDecorFitsSystemWindows(window, false)
+    @Suppress("DEPRECATION")
+    window.statusBarColor = Color.TRANSPARENT
+    @Suppress("DEPRECATION")
+    window.navigationBarColor = Color.TRANSPARENT
+    WindowCompat.getInsetsController(window, window.decorView).apply {
+      // White status and navigation icons on the dark pond.
+      isAppearanceLightStatusBars = false
+      isAppearanceLightNavigationBars = false
+    }
   }
 
   private fun dp(v: Int): Int =
@@ -260,6 +274,14 @@ class AlarmActivity : Activity() {
     actions = LinearLayout(this).apply { orientation = LinearLayout.VERTICAL }
     root.addView(actions, LinearLayout.LayoutParams(LinearLayout.LayoutParams.MATCH_PARENT, LinearLayout.LayoutParams.WRAP_CONTENT))
     setContentView(root)
+    // Keep the usual margins inside the status bar, the navigation bar (gesture line or
+    // three buttons) and any camera cutout.
+    ViewCompat.setOnApplyWindowInsetsListener(root) { view, insets ->
+      val bars = insets.getInsets(WindowInsetsCompat.Type.systemBars() or WindowInsetsCompat.Type.displayCutout())
+      view.setPadding(dp(24) + bars.left, dp(32) + bars.top, dp(24) + bars.right, dp(24) + bars.bottom)
+      WindowInsetsCompat.CONSUMED
+    }
+    ViewCompat.requestApplyInsets(root)
   }
 
   private fun render() {
