@@ -1,7 +1,6 @@
-import DateTimePicker, { DateTimePickerAndroid } from '@react-native-community/datetimepicker';
 import { router, Stack, useLocalSearchParams } from 'expo-router';
 import { useEffect, useMemo, useState } from 'react';
-import { Platform, Pressable, Switch, View } from 'react-native';
+import { Pressable, Switch, View } from 'react-native';
 
 import { Screen } from '@/components/screen';
 import {
@@ -19,6 +18,7 @@ import {
   ListRow,
   Section,
 } from '@/components/ui';
+import { DatePickerDialog, TimePickerDialog } from '@/components/ui/pickers';
 import { VoiceRecorder } from '@/components/voice-recorder';
 import { deleteMedicine, saveMedicine, type ScheduleDraft } from '@/lib/api';
 import type { MedicineForm } from '@/lib/database.types';
@@ -55,7 +55,7 @@ export default function MedicineEditor() {
   const [active, setActive] = useState(existing?.active ?? true);
   // Last day of a course (antibiotics, a week of drops). Null means it goes on with no end.
   const [endDate, setEndDate] = useState<string | null>(existing?.end_date ?? null);
-  const [iosEndPicker, setIosEndPicker] = useState(false);
+  const [endPickerOpen, setEndPickerOpen] = useState(false);
   const [schedules, setSchedules] = useState<ScheduleDraft[]>(
     existing?.schedules.map((s) => ({ time_of_day: s.time_of_day, weekdays: s.weekdays })) ?? [
       { time_of_day: '08:00:00', weekdays: [] },
@@ -63,7 +63,8 @@ export default function MedicineEditor() {
   );
   const [pendingVoice, setPendingVoice] = useState<string | null>(null);
   const [voiceSaved, setVoiceSaved] = useState(() => (!isNew && id ? hasOwnVoice(id) : false));
-  const [iosPickerIndex, setIosPickerIndex] = useState<number | null>(null);
+  // Which reminder time the time picker is changing, if it's open.
+  const [timePickerIndex, setTimePickerIndex] = useState<number | null>(null);
   const [saving, setSaving] = useState(false);
   const [error, setError] = useState<string | null>(null);
 
@@ -81,27 +82,10 @@ export default function MedicineEditor() {
     return list.includes(value) ? list.filter((v) => v !== value) : [...list, value];
   }
 
-  function setTime(index: number, date: Date) {
+  function setTime(index: number, hour: number, minute: number) {
     setSchedules((prev) =>
-      prev.map((s, i) =>
-        i === index ? { ...s, time_of_day: toTimeString(date.getHours(), date.getMinutes()) } : s,
-      ),
+      prev.map((s, i) => (i === index ? { ...s, time_of_day: toTimeString(hour, minute) } : s)),
     );
-  }
-
-  function pickTime(index: number) {
-    const { hour, minute } = parseTime(schedules[index].time_of_day);
-    const value = new Date();
-    value.setHours(hour, minute, 0, 0);
-    if (Platform.OS === 'android') {
-      DateTimePickerAndroid.open({
-        value,
-        mode: 'time',
-        onValueChange: (_event, date) => setTime(index, date),
-      });
-    } else {
-      setIosPickerIndex(iosPickerIndex === index ? null : index);
-    }
   }
 
   /** "2026-12-24" as a Date at local midnight. */
@@ -112,19 +96,6 @@ export default function MedicineEditor() {
     return startDate > today ? startDate : today;
   })();
 
-  function pickEndDate() {
-    const value = dayFrom(endDate ?? firstEndDay);
-    if (Platform.OS === 'android') {
-      DateTimePickerAndroid.open({
-        value,
-        mode: 'date',
-        minimumDate: dayFrom(firstEndDay),
-        onValueChange: (_event, date) => setEndDate(localDateString(date)),
-      });
-    } else {
-      setIosEndPicker((open) => !open);
-    }
-  }
 
   function addTime() {
     const last = schedules[schedules.length - 1];
@@ -315,7 +286,7 @@ export default function MedicineEditor() {
           <Card key={index} style={{ padding: spacing.md }}>
             <View style={{ flexDirection: 'row', alignItems: 'center', gap: spacing.sm }}>
               <Pressable
-                onPress={() => pickTime(index)}
+                onPress={() => setTimePickerIndex(index)}
                 accessibilityRole="button"
                 accessibilityLabel={`Reminder at ${formatScheduleTime(s.time_of_day)}. Change time.`}
                 style={({ pressed }) => ({ flex: 1, flexDirection: 'row', alignItems: 'center', gap: spacing.sm, opacity: pressed ? 0.6 : 1 })}>
@@ -332,19 +303,6 @@ export default function MedicineEditor() {
                 />
               ) : null}
             </View>
-            {Platform.OS === 'ios' && iosPickerIndex === index ? (
-              <DateTimePicker
-                value={(() => {
-                  const d = new Date();
-                  const { hour, minute } = parseTime(s.time_of_day);
-                  d.setHours(hour, minute, 0, 0);
-                  return d;
-                })()}
-                mode="time"
-                display="spinner"
-                onValueChange={(_e, date) => setTime(index, date)}
-              />
-            ) : null}
             <View style={{ flexDirection: 'row', justifyContent: 'space-between' }}>
               {WEEKDAYS.map((d) => {
                 const on = s.weekdays.length === 0 || s.weekdays.includes(d.value);
@@ -380,28 +338,16 @@ export default function MedicineEditor() {
                 : 'No end date'
             }
             detail={endDate ? 'Last day of this course. Change it any time.' : 'For a course, like antibiotics, pick the last day.'}
-            onPress={pickEndDate}
+            onPress={() => setEndPickerOpen(true)}
           />
         </Card>
-        {Platform.OS === 'ios' && iosEndPicker ? (
-          <DateTimePicker
-            value={dayFrom(endDate ?? firstEndDay)}
-            mode="date"
-            display="inline"
-            minimumDate={dayFrom(firstEndDay)}
-            onValueChange={(_e, date) => setEndDate(localDateString(date))}
-          />
-        ) : null}
         {endDate ? (
           <Button
             title="Remove end date"
             icon="close"
             variant="ghost"
             size="sm"
-            onPress={() => {
-              setEndDate(null);
-              setIosEndPicker(false);
-            }}
+            onPress={() => setEndDate(null)}
             style={{ alignSelf: 'flex-start' }}
           />
         ) : null}
@@ -476,6 +422,28 @@ export default function MedicineEditor() {
           <Button title="Delete medicine" icon="delete" variant="danger" onPress={onDelete} />
         </Section>
       ) : null}
+
+      <TimePickerDialog
+        visible={timePickerIndex !== null && timePickerIndex < schedules.length}
+        {...parseTime(schedules[timePickerIndex ?? 0]?.time_of_day ?? '08:00:00')}
+        onCancel={() => setTimePickerIndex(null)}
+        onDone={(hour, minute) => {
+          if (timePickerIndex !== null) setTime(timePickerIndex, hour, minute);
+          setTimePickerIndex(null);
+        }}
+      />
+      <DatePickerDialog
+        visible={endPickerOpen}
+        title="Last day of this course"
+        value={endDate ?? firstEndDay}
+        minimum={firstEndDay}
+        today={localDateString(new Date())}
+        onCancel={() => setEndPickerOpen(false)}
+        onDone={(day) => {
+          setEndDate(day);
+          setEndPickerOpen(false);
+        }}
+      />
     </Screen>
   );
 }

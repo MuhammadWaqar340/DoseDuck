@@ -16,6 +16,7 @@ const ICONS = {
   check: { ios: 'checkmark', android: 'check' },
   close: { ios: 'xmark', android: 'close' },
   back: { ios: 'chevron.left', android: 'arrow_back' },
+  chevronLeft: { ios: 'chevron.left', android: 'chevron_left' },
   chevron: { ios: 'chevron.right', android: 'chevron_right' },
   snooze: { ios: 'zzz', android: 'snooze' },
   skip: { ios: 'forward.end', android: 'skip_next' },
