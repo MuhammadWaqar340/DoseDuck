@@ -2,6 +2,8 @@
 import assert from 'node:assert/strict';
 import { describe, it } from 'node:test';
 
+import { codeError, normalizeCode } from '../src/lib/email-code.ts';
+
 import {
   buildDayDoses,
   doseUnits,
@@ -290,5 +292,20 @@ describe("Dosey's words", () => {
     for (const mood of ['happy', 'reminding', 'worried', 'sleepy', 'proud', 'concerned']) {
       for (const { value: tone } of TONES) assert.ok(moodLine(mood, tone, 'Dosey', 'Ayesha').length > 5);
     }
+  });
+});
+
+
+describe('email code', () => {
+  it('keeps only digits', () => {
+    assert.equal(normalizeCode(' 482 913 '), '482913');
+    assert.equal(normalizeCode('482-913'), '482913');
+  });
+  it('accepts 6 to 10 digits', () => {
+    assert.equal(codeError('482913'), null);
+    assert.equal(codeError('1234567890'), null);
+    assert.ok(codeError(''));
+    assert.ok(codeError('12345'));
+    assert.ok(codeError('12345678901'));
   });
 });

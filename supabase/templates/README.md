@@ -11,5 +11,5 @@ Branded Supabase Auth emails, sent from `support@wackispace.com`.
   - Invite user: `invite.html`
   - Reauthentication: `reauthentication.html`
 - Free-tier projects created after 3 June 2026 can only edit templates once custom SMTP is on.
-- Links use `{{ .ConfirmationURL }}`, so the app's PKCE flow (`src/app/auth-callback.tsx`) keeps working.
+- Confirm sign up and Reset password show the code (`{{ .Token }}`, typed into `src/app/verify-code.tsx`) and a button with `{{ .ConfirmationURL }}` for the phone, which opens `src/app/auth-callback.tsx` (PKCE). Opening the link uses up the code too.
 - The header image is `site/assets/apple-touch-icon.png` on doseduck.wackispace.com, so don't remove that file from the site.

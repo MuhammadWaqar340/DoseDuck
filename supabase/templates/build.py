@@ -65,7 +65,7 @@ def para(text):
 
 def button(label, url="{{ .ConfirmationURL }}"):
     return (
-        f'<table role="presentation" cellpadding="0" cellspacing="0" border="0"><tr>'
+        f'<table role="presentation" align="center" cellpadding="0" cellspacing="0" border="0"><tr>'
         f'<td align="center" bgcolor="{PRIMARY}" style="border-radius:999px;">'
         f'<a href="{url}" style="display:inline-block;padding:15px 32px;font-family:{FONT};font-size:16px;'
         f'font-weight:800;color:#FFFFFF;text-decoration:none;border-radius:999px;">{label}</a>'
@@ -80,6 +80,13 @@ def code_box(code="{{ .Token }}"):
     )
 
 
+def PHONE_BUTTON(label):
+    return (
+        f'<p style="margin:20px 0 12px;font-family:{FONT};font-size:14px;line-height:1.5;color:{MUTED};">'
+        f"Reading this on the phone with DoseDuck? Tap the button instead.</p>" + button(label)
+    )
+
+
 FALLBACK = (
     f'Button not working? Copy this link into your browser:<br>'
     f'<a href="{{{{ .ConfirmationURL }}}}" style="color:{PRIMARY};word-break:break-all;">{{{{ .ConfirmationURL }}}}</a>'
@@ -88,21 +95,21 @@ FALLBACK = (
 TEMPLATES = {
     "confirm-signup": dict(
         subject="Confirm your DoseDuck account",
-        preheader="One tap and Dosey can start looking after your doses.",
+        preheader="Type this code in DoseDuck to finish signing up.",
         heading="Quack! You're almost in.",
-        body=para("Thanks for joining DoseDuck. Tap the button below to confirm your email, "
+        body=para("Thanks for joining DoseDuck. Type this code in the app to confirm your email, "
                   "and Dosey will start keeping an eye on your doses."),
-        action=button("Confirm my email"),
-        small=f"{FALLBACK}<br><br>If you didn't sign up for DoseDuck, you can ignore this email.",
+        action=code_box() + PHONE_BUTTON("Confirm my email"),
+        small="The code works once. If you didn't sign up for DoseDuck, you can ignore this email.",
     ),
     "reset-password": dict(
         subject="Reset your DoseDuck password",
-        preheader="Choose a new password for your DoseDuck account.",
+        preheader="Type this code in DoseDuck to choose a new password.",
         heading="Forgot your password? No worries.",
-        body=para("Dosey got your request. Tap the button below to choose a new password for "
-                  "<strong>{{ .Email }}</strong>. The link works once."),
-        action=button("Choose a new password"),
-        small=f"{FALLBACK}<br><br>If you didn't ask for this, you can ignore this email. Your password stays the same.",
+        body=para("Dosey got your request for <strong>{{ .Email }}</strong>. "
+                  "Type this code in the app to choose a new password."),
+        action=code_box() + PHONE_BUTTON("Choose a new password"),
+        small="The code works once. If you didn't ask for this, you can ignore this email. Your password stays the same.",
     ),
     "magic-link": dict(
         subject="Your DoseDuck sign-in link",
