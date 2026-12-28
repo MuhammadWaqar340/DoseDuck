@@ -1,0 +1,43 @@
+# Puts the APK from an "Android build (GitHub fallback)" run on the test-latest release,
+# so it has a direct link that a phone can download and install:
+# https://github.com/MuhammadWaqar340/DoseDuck/releases/download/test-latest/doseduck-test.apk
+# The repository is public, so anyone with that link can download the test APK.
+name: Publish test APK
+
+on:
+  workflow_dispatch:
+    inputs:
+      run_id:
+        description: ID of the fallback build run whose APK to publish
+        required: true
+
+permissions:
+  contents: write
+  actions: read
+
+jobs:
+  publish:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/download-artifact@v4
+        with:
+          name: doseduck-android-preview
+          run-id: ${{ inputs.run_id }}
+          github-token: ${{ secrets.GITHUB_TOKEN }}
+          path: apk
+
+      - name: Upload to the test-latest release
+        env:
+          GH_TOKEN: ${{ secrets.GITHUB_TOKEN }}
+          REPO: ${{ github.repository }}
+          RUN_ID: ${{ inputs.run_id }}
+        run: |
+          cp apk/doseduck-preview.apk doseduck-test.apk
+          if ! gh release view test-latest --repo "$REPO" >/dev/null 2>&1; then
+            gh release create test-latest --repo "$REPO" --prerelease --target main \
+              --title "DoseDuck test APK" \
+              --notes "Latest test build of DoseDuck for Android. Install doseduck-test.apk on the phone."
+          fi
+          gh release upload test-latest doseduck-test.apk --repo "$REPO" --clobber
+          gh release edit test-latest --repo "$REPO" \
+            --notes "Latest test build of DoseDuck for Android, from build run $RUN_ID. Install doseduck-test.apk on the phone."
