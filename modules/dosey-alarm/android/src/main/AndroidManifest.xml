@@ -6,6 +6,7 @@
   <uses-permission android:name="android.permission.POST_NOTIFICATIONS" />
   <uses-permission android:name="android.permission.FOREGROUND_SERVICE" />
   <uses-permission android:name="android.permission.FOREGROUND_SERVICE_MEDIA_PLAYBACK" />
+  <uses-permission android:name="android.permission.FOREGROUND_SERVICE_SYSTEM_EXEMPTED" />
   <uses-permission android:name="android.permission.WAKE_LOCK" />
   <uses-permission android:name="android.permission.VIBRATE" />
 
@@ -30,7 +31,7 @@
     <service
       android:name="expo.modules.doseyalarm.AlarmService"
       android:exported="false"
-      android:foregroundServiceType="mediaPlayback" />
+      android:foregroundServiceType="systemExempted|mediaPlayback" />
 
     <receiver android:name="expo.modules.doseyalarm.AlarmReceiver" android:exported="false" />
     <receiver android:name="expo.modules.doseyalarm.ActionReceiver" android:exported="false" />

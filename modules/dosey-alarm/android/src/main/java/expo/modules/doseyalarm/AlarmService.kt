@@ -84,7 +84,12 @@ class AlarmService : Service() {
   private fun goForeground() {
     val alarm = current ?: return
     val notification = buildNotification(this, alarm, ongoing = true, fullScreen = true, waiting = waitingCount)
-    if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.Q) {
+    if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.UPSIDE_DOWN_CAKE && AlarmScheduler.canScheduleExact(this)) {
+      // A dose alarm starts by itself, so it runs as an exempt alarm service. Android allows
+      // this type for apps that hold the exact-alarm permission.
+      startForeground(FOREGROUND_ID, notification, ServiceInfo.FOREGROUND_SERVICE_TYPE_SYSTEM_EXEMPTED)
+    } else if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.Q) {
+      // Older Android, or exact alarms switched off: fall back to the media playback type.
       startForeground(FOREGROUND_ID, notification, ServiceInfo.FOREGROUND_SERVICE_TYPE_MEDIA_PLAYBACK)
     } else {
       startForeground(FOREGROUND_ID, notification)
