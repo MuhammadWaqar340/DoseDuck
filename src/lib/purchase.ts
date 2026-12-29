@@ -19,10 +19,10 @@ import { supabase } from '@/lib/supabase';
 /**
  * The one-time unlock through Google Play billing (no third-party service).
  *
- * Google Play takes the payment; the verify-purchase Edge Function asks Google whether
- * the purchase is real and records it on the user's profile. Only then is the purchase
- * finished on the phone, so a failed check never loses anyone's money: Google refunds
- * purchases nobody acknowledges within 3 days.
+ * Google Play takes the payment; the verify-purchase Edge Function checks Google's
+ * signature on the purchase receipt and records it on the user's profile. Only then is
+ * the purchase finished (acknowledged) on the phone, so a failed check never loses
+ * anyone's money: Google refunds purchases nobody acknowledges within 3 days.
  *
  * Billing needs a build with the expo-iap native module. Older APKs and Expo Go have
  * none, and the unlock screen explains that instead of crashing.
@@ -77,13 +77,18 @@ async function friendlyFunctionError(error: unknown): Promise<string> {
 async function verify(purchase: Purchase): Promise<PurchaseOutcome | 'invalid'> {
   if (!purchase.purchaseToken) return 'invalid';
   const { data, error } = await supabase.functions.invoke<{ status: string }>('verify-purchase', {
-    body: { productId: purchase.productId, purchaseToken: purchase.purchaseToken },
+    body: {
+      productId: purchase.productId,
+      purchaseToken: purchase.purchaseToken,
+      receipt: 'dataAndroid' in purchase ? purchase.dataAndroid : undefined,
+      signature: 'signatureAndroid' in purchase ? purchase.signatureAndroid : undefined,
+    },
   });
   if (error) throw new PurchaseFailure(await friendlyFunctionError(error));
   const status = data?.status;
   if (status === 'unlocked') {
     await finishTransaction({ purchase, isConsumable: false }).catch((e: unknown) =>
-      console.warn('Could not finish the purchase (the server acknowledged it)', e),
+      console.warn('Could not finish the purchase; restoring later will try again', e),
     );
     return 'unlocked';
   }

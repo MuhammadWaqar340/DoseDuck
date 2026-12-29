@@ -1,14 +1,20 @@
 // DoseDuck: check a Google Play purchase and unlock the account.
 //
-// The app sends { productId, purchaseToken } with the user's session. This function
-// asks Google Play whether the token is a paid purchase of DoseDuck's product, then
-// records it with the service-role-only `record_purchase` RPC.
+// The app sends { productId, purchaseToken, receipt, signature } with the user's session.
+// `receipt` is the purchase JSON Google Play gives the phone and `signature` is Google's
+// signature over it. This function checks that signature with the app's Play licence key
+// (a public key), then records the purchase with the service-role-only `record_purchase` RPC.
+// No Google Cloud key or billing account is needed. The phone acknowledges the purchase
+// (finishTransaction) once this returns "unlocked".
 //
 // Runs only when someone buys or restores, so it costs nothing day to day.
 //
 // Secrets (Supabase dashboard > Edge Functions > Secrets):
-//   GOOGLE_PLAY_SERVICE_ACCOUNT  the JSON key of a Google Cloud service account that
-//                                Play Console has given "View financial data" access.
+//   PLAY_LICENSE_KEY             the app's Base64 RSA public key from Play Console >
+//                                Monetize with Play > Monetization setup > Licensing.
+//   GOOGLE_PLAY_SERVICE_ACCOUNT  optional: a service account JSON key. When set, the
+//                                purchase is checked with the Play Developer API instead,
+//                                which also sees refunds and acknowledges server-side.
 //   ANDROID_PACKAGE              optional, defaults to com.doseduck.app
 // SUPABASE_URL and the service key are provided by Supabase.
 //
@@ -118,6 +124,62 @@ async function googleAccessToken(account: ServiceAccount): Promise<string> {
   return body.access_token;
 }
 
+/** True when Google Play's signature over the receipt checks out with the licence key. */
+async function receiptSigned(receipt: string, signature: string, licenseKey: string): Promise<boolean> {
+  try {
+    const der = Uint8Array.from(atob(licenseKey.replace(/\s+/g, '')), (c) => c.charCodeAt(0));
+    const key = await crypto.subtle.importKey(
+      'spki',
+      der,
+      { name: 'RSASSA-PKCS1-v1_5', hash: 'SHA-1' },
+      false,
+      ['verify'],
+    );
+    const sig = Uint8Array.from(atob(signature.replace(/\s+/g, '')), (c) => c.charCodeAt(0));
+    return await crypto.subtle.verify('RSASSA-PKCS1-v1_5', key, sig, new TextEncoder().encode(receipt));
+  } catch (e) {
+    console.error('Signature check failed', e);
+    return false;
+  }
+}
+
+type SignedReceipt = {
+  orderId?: string;
+  packageName?: string;
+  productId?: string;
+  productIds?: string[];
+  purchaseTime?: number;
+  purchaseState?: number; // 0 purchased, 4 pending
+  purchaseToken?: string;
+};
+
+async function record(
+  userId: string,
+  purchaseToken: string,
+  productId: string,
+  orderId: string | null,
+  purchasedAt: number,
+  isTest: boolean,
+): Promise<Response | null> {
+  const recorded = await fetch(`${SUPABASE_URL}/rest/v1/rpc/record_purchase`, {
+    method: 'POST',
+    headers: serviceHeaders(),
+    body: JSON.stringify({
+      p_user: userId,
+      p_token: purchaseToken,
+      p_product: productId,
+      p_order: orderId,
+      p_purchased_at: new Date(purchasedAt).toISOString(),
+      p_is_test: isTest,
+    }),
+  });
+  if (!recorded.ok) {
+    console.error('record_purchase failed', recorded.status, await recorded.text());
+    return json({ error: 'save_failed' }, 500);
+  }
+  return null;
+}
+
 type ProductPurchase = {
   purchaseState?: number; // 0 purchased, 1 cancelled, 2 pending
   acknowledgementState?: number; // 0 not yet, 1 acknowledged
@@ -135,19 +197,67 @@ Deno.serve(async (req) => {
 
   let productId = '';
   let purchaseToken = '';
+  let receipt = '';
+  let signature = '';
   try {
-    const body = (await req.json()) as { productId?: unknown; purchaseToken?: unknown };
+    const body = (await req.json()) as {
+      productId?: unknown;
+      purchaseToken?: unknown;
+      receipt?: unknown;
+      signature?: unknown;
+    };
     productId = typeof body.productId === 'string' ? body.productId : '';
     purchaseToken = typeof body.purchaseToken === 'string' ? body.purchaseToken : '';
+    receipt = typeof body.receipt === 'string' ? body.receipt : '';
+    signature = typeof body.signature === 'string' ? body.signature : '';
   } catch {
     return json({ error: 'bad_request' }, 400);
   }
-  if (!PRODUCTS.has(productId) || !purchaseToken || purchaseToken.length > 1000) {
+  if (
+    !PRODUCTS.has(productId) ||
+    !purchaseToken ||
+    purchaseToken.length > 1000 ||
+    receipt.length > 10000 ||
+    signature.length > 2000
+  ) {
     return json({ error: 'bad_request' }, 400);
   }
 
   const rawAccount = Deno.env.get('GOOGLE_PLAY_SERVICE_ACCOUNT');
-  if (!rawAccount) return json({ error: 'not_configured' }, 503);
+  const licenseKey = Deno.env.get('PLAY_LICENSE_KEY');
+
+  if (!rawAccount) {
+    if (!licenseKey) return json({ error: 'not_configured' }, 503);
+    if (!receipt || !signature) return json({ status: 'invalid' });
+    if (!(await receiptSigned(receipt, signature, licenseKey))) return json({ status: 'invalid' });
+
+    let signed: SignedReceipt;
+    try {
+      signed = JSON.parse(receipt) as SignedReceipt;
+    } catch {
+      return json({ status: 'invalid' });
+    }
+    const products = signed.productIds ?? (signed.productId ? [signed.productId] : []);
+    if (
+      signed.packageName !== PACKAGE ||
+      signed.purchaseToken !== purchaseToken ||
+      !products.includes(productId)
+    ) {
+      return json({ status: 'invalid' });
+    }
+    if (signed.purchaseState === 4) return json({ status: 'pending' });
+    if (signed.purchaseState !== 0) return json({ status: 'cancelled' });
+
+    const failed = await record(
+      userId,
+      purchaseToken,
+      productId,
+      signed.orderId ?? null,
+      Number(signed.purchaseTime ?? Date.now()),
+      !signed.orderId,
+    );
+    return failed ?? json({ status: 'unlocked' });
+  }
 
   let purchase: ProductPurchase;
   let accessToken: string;
@@ -170,22 +280,15 @@ Deno.serve(async (req) => {
   if (purchase.purchaseState === 2) return json({ status: 'pending' });
   if (purchase.purchaseState !== 0) return json({ status: 'cancelled' });
 
-  const recorded = await fetch(`${SUPABASE_URL}/rest/v1/rpc/record_purchase`, {
-    method: 'POST',
-    headers: serviceHeaders(),
-    body: JSON.stringify({
-      p_user: userId,
-      p_token: purchaseToken,
-      p_product: productId,
-      p_order: purchase.orderId ?? null,
-      p_purchased_at: new Date(Number(purchase.purchaseTimeMillis ?? Date.now())).toISOString(),
-      p_is_test: purchase.purchaseType === 0,
-    }),
-  });
-  if (!recorded.ok) {
-    console.error('record_purchase failed', recorded.status, await recorded.text());
-    return json({ error: 'save_failed' }, 500);
-  }
+  const failed = await record(
+    userId,
+    purchaseToken,
+    productId,
+    purchase.orderId ?? null,
+    Number(purchase.purchaseTimeMillis ?? Date.now()),
+    purchase.purchaseType === 0,
+  );
+  if (failed) return failed;
 
   // Google refunds purchases that are not acknowledged within 3 days. The app also
   // acknowledges when it finishes the transaction; doing it here covers a crash.

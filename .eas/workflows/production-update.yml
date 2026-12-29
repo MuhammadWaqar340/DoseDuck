@@ -1,0 +1,13 @@
+# Publishes the current JavaScript as an over-the-air update to the "production" channel.
+# Phones with a Play Store (production) build download it the next time the app opens.
+# Run it from expo.dev (Workflows) or with: npx eas-cli@latest workflow:run production-update.yml
+# Run it from the same code the Play build was made from; native changes need a new build.
+name: Production update
+
+jobs:
+  update:
+    name: Publish to production
+    type: update
+    params:
+      channel: production
+      platform: android
